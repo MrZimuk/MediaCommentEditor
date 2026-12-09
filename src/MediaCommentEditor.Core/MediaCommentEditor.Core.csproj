@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <AssemblyName>MediaCommentEditor.Core</AssemblyName>
+    <RootNamespace>MediaCommentEditor.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MediaCommentEditor.Core.Tests" />
+  </ItemGroup>
+</Project>
