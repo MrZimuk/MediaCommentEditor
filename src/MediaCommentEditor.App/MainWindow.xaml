@@ -197,22 +197,23 @@
                         <Button Content="✕"
                                 Width="22"
                                 Height="22"
-                                MinHeight="22"
                                 Padding="0"
                                 Margin="0,0,4,0"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
+                                BorderThickness="0"
+                                Background="Transparent"
                                 Click="ClearSearchButton_Click"
                                 Visibility="{Binding SearchText, Converter={StaticResource NullToVis}}" />
                     </Grid>
 
-                    <ComboBox Width="125"
+                    <ComboBox Width="132"
                               Margin="6,0,0,0"
                               ItemsSource="{Binding CommentFilters}"
                               SelectedItem="{Binding CommentFilter}"
                               ToolTip="Filter by comment status" />
 
-                    <ComboBox Width="92"
+                    <ComboBox Width="98"
                               Margin="6,0,0,0"
                               ItemsSource="{Binding MediaTypeFilters}"
                               SelectedItem="{Binding MediaTypeFilter}"
@@ -221,7 +222,7 @@
 
                 <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
                     <TextBlock Text="Sort:" VerticalAlignment="Center" Margin="0,0,5,0" Opacity="0.75" />
-                    <ComboBox Width="120"
+                    <ComboBox Width="126"
                               ItemsSource="{Binding SortFields}"
                               SelectedItem="{Binding SortField}" />
                     <Button Width="32"
@@ -229,16 +230,18 @@
                             Padding="0,5"
                             Command="{Binding ToggleSortDirectionCommand}"
                             ToolTip="Toggle ascending / descending">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                <Setter Property="Content" Value="↑" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SortDescending}" Value="True">
-                                        <Setter Property="Content" Value="↓" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="↑" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SortDescending}" Value="True">
+                                            <Setter Property="Text" Value="↓" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Button>
                 </StackPanel>
 
@@ -247,35 +250,39 @@
                                   Margin="0,0,6,0"
                                   IsChecked="{Binding IsGridView}"
                                   ToolTip="Switch between List and Thumbnail Grid view">
-                        <ToggleButton.Style>
-                            <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
-                                <Setter Property="Content" Value="☰ List" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsGridView}" Value="True">
-                                        <Setter Property="Content" Value="⊞ Grid" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ToggleButton.Style>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="☰ List" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGridView}" Value="True">
+                                            <Setter Property="Text" Value="⊞ Grid" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </ToggleButton>
 
                     <Button Padding="10,5"
                             Margin="0,0,6,0"
                             Command="{Binding ToggleSaveModeCommand}"
                             ToolTip="Toggle Auto-Save on switch vs Manual Save">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                <Setter Property="Content" Value="Save: Manual" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsAutoSaveEnabled}" Value="True">
-                                        <Setter Property="Content" Value="Save: Auto ●" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Save: Manual" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAutoSaveEnabled}" Value="True">
+                                            <Setter Property="Text" Value="Save: Auto ●" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Button>
 
-                    <ComboBox Width="92"
+                    <ComboBox Width="108"
                               ItemsSource="{Binding ThemePreferences}"
                               SelectedItem="{Binding ThemePreference}"
                               ToolTip="App color theme" />
