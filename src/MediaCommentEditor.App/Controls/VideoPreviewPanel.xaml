@@ -1,0 +1,75 @@
+<UserControl x:Class="MediaCommentEditor.App.Controls.VideoPreviewPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+             xmlns:conv="clr-namespace:MediaCommentEditor.App.Converters"
+             Background="#0E0E0E">
+    <UserControl.Resources>
+        <conv:MillisecondsToTimeConverter x:Key="MsToTime" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <vlc:VideoView x:Name="VlcVideoView" Grid.Row="0" Background="#0E0E0E" />
+
+        <Border Grid.Row="1"
+                Padding="12,8"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                Background="{DynamicResource LayerFillColorDefaultBrush}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="96" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="PlayPauseButton"
+                        Grid.Column="0"
+                        Padding="12,5"
+                        Margin="0,0,10,0"
+                        Click="PlayPauseButton_Click"
+                        ToolTip="Play / Pause (Ctrl+Space)">
+                    <TextBlock x:Name="PlayPauseLabel" Text="▶ Play" FontWeight="SemiBold" />
+                </Button>
+
+                <Slider x:Name="SeekSlider"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Minimum="0"
+                        Maximum="{Binding DurationMs}"
+                        Value="{Binding PositionMs, Mode=OneWay}"
+                        IsMoveToPointEnabled="True"
+                        PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
+                        PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"
+                        ValueChanged="SeekSlider_ValueChanged" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,12,0">
+                    <TextBlock Text="{Binding PositionMs, Converter={StaticResource MsToTime}}" FontFamily="Consolas" FontSize="12" />
+                    <TextBlock Text=" / " FontFamily="Consolas" FontSize="12" Opacity="0.6" />
+                    <TextBlock Text="{Binding DurationMs, Converter={StaticResource MsToTime}}" FontFamily="Consolas" FontSize="12" Opacity="0.8" />
+                </StackPanel>
+
+                <Button Grid.Column="3"
+                        Padding="8,5"
+                        Margin="0,0,8,0"
+                        Click="MuteButton_Click"
+                        ToolTip="Mute / Unmute">
+                    <TextBlock x:Name="MuteLabel" Text="🔊" />
+                </Button>
+
+                <Slider Grid.Column="4"
+                        VerticalAlignment="Center"
+                        Minimum="0"
+                        Maximum="100"
+                        Value="{Binding Volume, Mode=TwoWay}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

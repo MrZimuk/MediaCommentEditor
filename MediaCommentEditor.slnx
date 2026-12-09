@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MediaCommentEditor.App/MediaCommentEditor.App.csproj" />
     <Project Path="src/MediaCommentEditor.Core/MediaCommentEditor.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">

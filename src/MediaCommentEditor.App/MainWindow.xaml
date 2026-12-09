@@ -1,0 +1,667 @@
+<Window x:Class="MediaCommentEditor.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:MediaCommentEditor.App.Controls"
+        xmlns:conv="clr-namespace:MediaCommentEditor.App.Converters"
+        xmlns:models="clr-namespace:MediaCommentEditor.Core.Models;assembly=MediaCommentEditor.Core"
+        xmlns:vm="clr-namespace:MediaCommentEditor.App.ViewModels"
+        Title="MediaCommentEditor"
+        Width="{Binding WindowWidth, Mode=TwoWay}"
+        Height="{Binding WindowHeight, Mode=TwoWay}"
+        MinWidth="960"
+        MinHeight="620"
+        AllowDrop="True"
+        DragOver="Window_OnDragOver"
+        Drop="Window_OnDrop"
+        PreviewKeyDown="Window_OnPreviewKeyDown"
+        Closing="Window_OnClosing">
+    <Window.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
+        <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
+        <conv:NullToVisibilityConverter x:Key="NullToVis" />
+        <conv:FileSizeConverter x:Key="FileSizeConv" />
+
+        <DataTemplate x:Key="MediaListItemTemplate" DataType="{x:Type vm:MediaItemViewModel}">
+            <Border Padding="6"
+                    Margin="2,1"
+                    CornerRadius="6"
+                    Loaded="MediaItemContainer_OnLoaded"
+                    ToolTip="{Binding FilePath}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0"
+                            Width="52"
+                            Height="52"
+                            CornerRadius="4"
+                            ClipToBounds="True"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                        <Grid>
+                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant" />
+                            <Border Visibility="{Binding IsVideo, Converter={StaticResource BoolToVis}}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom"
+                                    Margin="2"
+                                    Padding="4,1"
+                                    CornerRadius="3"
+                                    Background="#B0000000">
+                                <TextBlock Text="▶" Foreground="White" FontSize="9" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="8,0,2,0" VerticalAlignment="Center">
+                        <DockPanel LastChildFill="True">
+                            <Ellipse DockPanel.Dock="Right"
+                                     Width="8"
+                                     Height="8"
+                                     Margin="4,0,0,0"
+                                     Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                     Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}"
+                                     ToolTip="Unsaved changes" />
+                            <Border DockPanel.Dock="Right"
+                                    Margin="4,0,0,0"
+                                    Padding="5,1"
+                                    CornerRadius="3"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <TextBlock Text="{Binding ExtensionLabel}" FontSize="10" FontWeight="SemiBold" Opacity="0.85" />
+                            </Border>
+                            <TextBlock Text="{Binding FileName}"
+                                       FontWeight="SemiBold"
+                                       FontSize="12.5"
+                                       TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding CommentSnippet}"
+                                   Margin="0,3,0,0"
+                                   FontSize="11.5"
+                                   Opacity="0.82"
+                                   TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding HasComment, Converter={StaticResource BoolToVis}}" />
+
+                        <TextBlock Margin="0,2,0,0" FontSize="11" Opacity="0.58">
+                            <Run Text="{Binding DateModifiedLocal, StringFormat=yyyy-MM-dd HH:mm}" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding FileSize, Converter={StaticResource FileSizeConv}, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="MediaGridItemTemplate" DataType="{x:Type vm:MediaItemViewModel}">
+            <Border Width="122"
+                    Padding="6"
+                    Margin="3"
+                    CornerRadius="6"
+                    Loaded="MediaItemContainer_OnLoaded"
+                    ToolTip="{Binding FilePath}">
+                <StackPanel>
+                    <Border Width="108"
+                            Height="92"
+                            CornerRadius="5"
+                            ClipToBounds="True"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                        <Grid>
+                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant" />
+                            <Border Visibility="{Binding IsVideo, Converter={StaticResource BoolToVis}}"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    Margin="4"
+                                    Padding="5,1"
+                                    CornerRadius="3"
+                                    Background="#B0000000">
+                                <TextBlock Text="▶ VIDEO" Foreground="White" FontSize="9" FontWeight="SemiBold" />
+                            </Border>
+                            <Border Visibility="{Binding HasComment, Converter={StaticResource BoolToVis}}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom"
+                                    Margin="4"
+                                    Padding="5,1"
+                                    CornerRadius="3"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}">
+                                <TextBlock Text="💬" Foreground="White" FontSize="10" />
+                            </Border>
+                            <Ellipse Width="9"
+                                     Height="9"
+                                     HorizontalAlignment="Right"
+                                     VerticalAlignment="Top"
+                                     Margin="5"
+                                     Fill="#FFF59E0B"
+                                     Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding FileName}"
+                               Margin="0,5,0,0"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Top Studio Toolbar -->
+        <Border Grid.Row="0"
+                Padding="10,8"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                Background="{DynamicResource LayerFillColorDefaultBrush}">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
+                    <Button Content="📂 Open Folder"
+                            Padding="10,5"
+                            Command="{Binding OpenFolderCommand}"
+                            ToolTip="Open folder (Ctrl+O)" />
+                    <Button x:Name="RecentFoldersButton"
+                            Content="▾"
+                            Padding="7,5"
+                            Margin="3,0,0,0"
+                            Click="RecentFoldersButton_Click"
+                            ToolTip="Recent folders" />
+                    <CheckBox Content="Subfolders"
+                              IsChecked="{Binding IncludeSubfolders}"
+                              VerticalAlignment="Center"
+                              Margin="10,0,6,0" />
+                    <Button Content="↻"
+                            Width="32"
+                            Padding="0,5"
+                            Command="{Binding RefreshCommand}"
+                            ToolTip="Refresh folder (F5)" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
+                    <Grid Width="210">
+                        <TextBox x:Name="SearchBox"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 Padding="8,5,26,5"
+                                 VerticalContentAlignment="Center"
+                                 ToolTip="Search filename or comment (Ctrl+F)" />
+                        <TextBlock Text="Search name / comment..."
+                                   IsHitTestVisible="False"
+                                   Margin="10,0,28,0"
+                                   VerticalAlignment="Center"
+                                   Opacity="0.5"
+                                   Visibility="{Binding SearchText, Converter={StaticResource InvBoolToVis}}" />
+                        <Button Content="✕"
+                                Width="22"
+                                Height="22"
+                                MinHeight="22"
+                                Padding="0"
+                                Margin="0,0,4,0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Click="ClearSearchButton_Click"
+                                Visibility="{Binding SearchText, Converter={StaticResource NullToVis}}" />
+                    </Grid>
+
+                    <ComboBox Width="125"
+                              Margin="6,0,0,0"
+                              ItemsSource="{Binding CommentFilters}"
+                              SelectedItem="{Binding CommentFilter}"
+                              ToolTip="Filter by comment status" />
+
+                    <ComboBox Width="92"
+                              Margin="6,0,0,0"
+                              ItemsSource="{Binding MediaTypeFilters}"
+                              SelectedItem="{Binding MediaTypeFilter}"
+                              ToolTip="Filter by media type" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
+                    <TextBlock Text="Sort:" VerticalAlignment="Center" Margin="0,0,5,0" Opacity="0.75" />
+                    <ComboBox Width="120"
+                              ItemsSource="{Binding SortFields}"
+                              SelectedItem="{Binding SortField}" />
+                    <Button Width="32"
+                            Margin="4,0,0,0"
+                            Padding="0,5"
+                            Command="{Binding ToggleSortDirectionCommand}"
+                            ToolTip="Toggle ascending / descending">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="↑" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SortDescending}" Value="True">
+                                        <Setter Property="Content" Value="↓" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                    <ToggleButton Padding="10,5"
+                                  Margin="0,0,6,0"
+                                  IsChecked="{Binding IsGridView}"
+                                  ToolTip="Switch between List and Thumbnail Grid view">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+                                <Setter Property="Content" Value="☰ List" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsGridView}" Value="True">
+                                        <Setter Property="Content" Value="⊞ Grid" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+
+                    <Button Padding="10,5"
+                            Margin="0,0,6,0"
+                            Command="{Binding ToggleSaveModeCommand}"
+                            ToolTip="Toggle Auto-Save on switch vs Manual Save">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="Save: Manual" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAutoSaveEnabled}" Value="True">
+                                        <Setter Property="Content" Value="Save: Auto ●" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <ComboBox Width="92"
+                              ItemsSource="{Binding ThemePreferences}"
+                              SelectedItem="{Binding ThemePreference}"
+                              ToolTip="App color theme" />
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <!-- Main 3-Pane Workspace -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="LeftPaneColumn" Width="310" MinWidth="210" MaxWidth="560" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition x:Name="RightPaneColumn" Width="360" MinWidth="260" MaxWidth="640" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT PANE: Media Browser -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        Padding="10,6"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="Indexing..."
+                                   FontSize="11.5"
+                                   Opacity="0.7"
+                                   Visibility="{Binding IsIndexingComments, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding FolderSummaryText}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.85" />
+                    </DockPanel>
+                </Border>
+
+                <ListBox x:Name="MediaListBox"
+                         Grid.Row="1"
+                         ItemsSource="{Binding FilteredItemsView}"
+                         SelectionMode="Extended"
+                         SelectionChanged="MediaListBox_OnSelectionChanged"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+                            <Setter Property="ItemTemplate" Value="{StaticResource MediaListItemTemplate}" />
+                            <Setter Property="ItemsPanel">
+                                <Setter.Value>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsGridView}" Value="True">
+                                    <Setter Property="ItemTemplate" Value="{StaticResource MediaGridItemTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel IsItemsHost="True" Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                </ListBox>
+            </Grid>
+
+            <GridSplitter Grid.Column="1"
+                          Width="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+
+            <!-- CENTER PANE: Live Photo / Video Preview -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        Padding="10,6"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        Background="{DynamicResource LayerFillColorDefaultBrush}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="◀ Prev"
+                                    Padding="8,3"
+                                    Margin="0,0,4,0"
+                                    Command="{Binding NavigatePreviousCommand}"
+                                    ToolTip="Previous file (Alt+Left)" />
+                            <Button Content="Next ▶"
+                                    Padding="8,3"
+                                    Margin="0,0,8,0"
+                                    Command="{Binding NavigateNextCommand}"
+                                    ToolTip="Next file (Alt+Right)" />
+                            <Button Content="Explorer"
+                                    Padding="8,3"
+                                    Margin="0,0,4,0"
+                                    Command="{Binding OpenInExplorerCommand}"
+                                    Visibility="{Binding IsSingleMode, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="Reveal in Windows Explorer" />
+                            <Button Content="External"
+                                    Padding="8,3"
+                                    Command="{Binding OpenExternalCommand}"
+                                    Visibility="{Binding IsSingleMode, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="Open with default Windows app" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding SelectedItem.FileName, FallbackValue='Preview'}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="1">
+                    <controls:ZoomableImageViewer x:Name="ImageViewer"
+                                                  ImageSource="{Binding PreviewImage}"
+                                                  Visibility="{Binding IsPhotoPreviewVisible, Converter={StaticResource BoolToVis}}" />
+
+                    <controls:VideoPreviewPanel x:Name="VideoPreview"
+                                                DataContext="{Binding VideoPlayer}"
+                                                Visibility="{Binding DataContext.IsVideoPreviewVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+
+                    <StackPanel VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Visibility="{Binding IsEmptyPreviewVisible, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Drop a folder or media file here"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Opacity="0.8" />
+                        <TextBlock Text="Supports JPG, PNG, WebP, JXL, MP4, M4V, MOV, 3GP, MKV, and WebM"
+                                   Margin="0,6,0,16"
+                                   FontSize="12.5"
+                                   HorizontalAlignment="Center"
+                                   Opacity="0.6" />
+                        <Button Content="📂 Open Media Folder"
+                                Padding="16,8"
+                                HorizontalAlignment="Center"
+                                Command="{Binding OpenFolderCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <GridSplitter Grid.Column="3"
+                          Width="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+
+            <!-- RIGHT PANE: Comment Editor / Bulk Editor -->
+            <Grid Grid.Column="4" Margin="12">
+                <!-- Single-Item Editor -->
+                <Grid Visibility="{Binding IsSingleMode, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                        <Border DockPanel.Dock="Right"
+                                Padding="8,2"
+                                CornerRadius="4"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                Visibility="{Binding IsDraftDirty, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="● Unsaved" Foreground="White" FontSize="11.5" FontWeight="SemiBold" />
+                        </Border>
+                        <TextBlock Text="Embedded Comment" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <Border Grid.Row="1"
+                            Padding="8,5"
+                            Margin="0,0,0,8"
+                            CornerRadius="5"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="{Binding SelectedItem.FormatLabel}"
+                                       FontSize="11.5"
+                                       FontWeight="Bold"
+                                       Opacity="0.8" />
+                            <TextBlock Text="{Binding TargetTagLabel}" FontSize="12" Opacity="0.8" />
+                        </DockPanel>
+                    </Border>
+
+                    <TextBox x:Name="CommentTextBox"
+                             Grid.Row="2"
+                             Text="{Binding DraftComment, UpdateSourceTrigger=PropertyChanged}"
+                             FontSize="{Binding EditorFontSize}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             VerticalContentAlignment="Top"
+                             Padding="10"
+                             SpellCheck.IsEnabled="True" />
+
+                    <DockPanel Grid.Row="3" Margin="0,6,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="A−" Padding="7,2" MinHeight="24" Margin="0,0,4,0" Command="{Binding DecreaseFontSizeCommand}" ToolTip="Smaller font (Ctrl+-)" />
+                            <Button Content="A+" Padding="7,2" MinHeight="24" Command="{Binding IncreaseFontSizeCommand}" ToolTip="Larger font (Ctrl+=)" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding DraftStatsText}" VerticalAlignment="Center" FontSize="12" Opacity="0.7" />
+                    </DockPanel>
+
+                    <Grid Grid.Row="4" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Button Grid.Row="0"
+                                Grid.Column="0"
+                                Content="Save (Ctrl+S)"
+                                Padding="8,6"
+                                FontWeight="SemiBold"
+                                Command="{Binding SaveCurrentCommand}" />
+                        <Button Grid.Row="0"
+                                Grid.Column="2"
+                                Content="Save &amp; Next"
+                                Padding="8,6"
+                                FontWeight="SemiBold"
+                                Command="{Binding SaveAndNextCommand}"
+                                ToolTip="Ctrl+Enter" />
+                        <Button Grid.Row="2"
+                                Grid.Column="0"
+                                Content="Revert"
+                                Padding="8,6"
+                                IsEnabled="{Binding CanRevert}"
+                                Command="{Binding RevertCurrentCommand}" />
+                        <Button Grid.Row="2"
+                                Grid.Column="2"
+                                Content="Clear Comment"
+                                Padding="8,6"
+                                Command="{Binding ClearCurrentCommand}" />
+                    </Grid>
+
+                    <Border Grid.Row="5"
+                            Padding="10,8"
+                            CornerRadius="6"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                        <StackPanel>
+                            <TextBlock Text="🔒 Preserved Filesystem Metadata" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding SelectedItem.DateModifiedLocal, StringFormat='Modified: {0:yyyy-MM-dd HH:mm:ss}'}"
+                                       Margin="0,3,0,0"
+                                       FontSize="11.5"
+                                       Opacity="0.8" />
+                            <TextBlock Text="{Binding SelectedItem.DateCreatedLocal, StringFormat='Created:  {0:yyyy-MM-dd HH:mm:ss}'}"
+                                       FontSize="11.5"
+                                       Opacity="0.8" />
+                            <TextBlock Text="{Binding SelectedItem.FileSize, Converter={StaticResource FileSizeConv}, StringFormat='Size: {0}'}"
+                                       FontSize="11.5"
+                                       Opacity="0.7" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Bulk Edit Mode -->
+                <Grid Visibility="{Binding IsBulkMode, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Text="{Binding SelectedCount, StringFormat='Bulk Edit ({0} items)'}"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,8" />
+
+                    <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                        <TextBlock Text="Operation:" FontSize="12" Opacity="0.8" Margin="0,0,0,4" />
+                        <ComboBox ItemsSource="{Binding BulkEditModes}" SelectedItem="{Binding BulkMode}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Margin="0,0,0,8">
+                        <TextBlock Text="Separator (for Append / Prepend):" FontSize="12" Opacity="0.8" Margin="0,0,0,4" />
+                        <ComboBox ItemsSource="{Binding BulkSeparatorPresets}" SelectedItem="{Binding BulkSeparatorPreset}" />
+                        <TextBox Margin="0,6,0,0"
+                                 Text="{Binding BulkCustomSeparator, UpdateSourceTrigger=PropertyChanged}"
+                                 Visibility="{Binding IsCustomBulkSeparator, Converter={StaticResource BoolToVis}}"
+                                 ToolTip="Use \n for newline" />
+                    </StackPanel>
+
+                    <TextBox Grid.Row="3"
+                             Text="{Binding BulkText, UpdateSourceTrigger=PropertyChanged}"
+                             FontSize="{Binding EditorFontSize}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             VerticalContentAlignment="Top"
+                             Padding="10" />
+
+                    <StackPanel Grid.Row="4" Margin="0,10,0,6">
+                        <Button Content="{Binding SelectedCount, StringFormat='Apply to {0} Selected Files'}"
+                                Padding="10,8"
+                                FontWeight="SemiBold"
+                                IsEnabled="{Binding IsBulkBusy, Converter={StaticResource InvBoolToVis}}"
+                                Command="{Binding ApplyBulkEditCommand}" />
+                        <Button Content="Cancel"
+                                Margin="0,6,0,0"
+                                Padding="10,6"
+                                Visibility="{Binding IsBulkBusy, Converter={StaticResource BoolToVis}}"
+                                Command="{Binding CancelBulkEditCommand}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="5">
+                        <ProgressBar Height="6"
+                                     Minimum="0"
+                                     Maximum="{Binding BulkProgressMax}"
+                                     Value="{Binding BulkProgressValue}"
+                                     Visibility="{Binding IsBulkBusy, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding BulkStatusMessage}"
+                                   Margin="0,6,0,0"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Opacity="0.8" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- No Selection -->
+                <StackPanel VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="No media selected"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Opacity="0.7" />
+                    <TextBlock Text="Select a photo or video to view and edit its comment, or select multiple items to bulk edit."
+                               Margin="0,6,0,0"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               Opacity="0.55" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- Bottom Status Bar -->
+        <Border Grid.Row="2"
+                Padding="12,5"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                Background="{DynamicResource LayerFillColorDefaultBrush}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding CurrentFolderPath}"
+                           FontSize="11.5"
+                           Opacity="0.65"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="450" />
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12" Opacity="0.85" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
