@@ -67,13 +67,14 @@ public sealed class MediaCommentService
 
         try
         {
-            return format switch
+            string? raw = format switch
             {
                 MediaFormat.Jpeg or MediaFormat.Png or MediaFormat.WebP => ReadImageComment(path),
                 MediaFormat.Jxl => JxlMetadataCodec.ReadComment(path),
                 MediaFormat.Mp4 or MediaFormat.Mkv => ReadVideoComment(path),
                 _ => null
             };
+            return TiffExifCodec.NormalizeLineEndings(raw);
         }
         catch
         {

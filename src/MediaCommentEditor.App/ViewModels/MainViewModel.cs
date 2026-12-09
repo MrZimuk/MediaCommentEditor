@@ -975,10 +975,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StringComparison.Ordinal);
     }
 
-    private static string ToEditorText(string? normalizedComment) =>
-        string.IsNullOrEmpty(normalizedComment)
+    private static string ToEditorText(string? comment) =>
+        string.IsNullOrEmpty(comment)
             ? string.Empty
-            : normalizedComment.Replace("\n", Environment.NewLine, StringComparison.Ordinal);
+            : TiffExifCodec.NormalizeLineEndings(comment)!
+                .Replace("\n", Environment.NewLine, StringComparison.Ordinal);
 
     private bool FilterPredicate(object obj)
     {

@@ -20,16 +20,20 @@ public static class TiffExifCodec
     private static readonly byte[] UnicodePrefix = "UNICODE\0"u8.ToArray();
     private static readonly byte[] ZeroPrefix = new byte[CharsetPrefixLen];
 
-    public static string? NormalizeComment(string? comment)
+    public static string? NormalizeLineEndings(string? comment)
     {
         if (comment is null)
         {
             return null;
         }
 
-        string normalized = comment.Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Replace('\r', '\n')
-            .TrimEnd();
+        return comment.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n');
+    }
+
+    public static string? NormalizeComment(string? comment)
+    {
+        string? normalized = NormalizeLineEndings(comment)?.TrimEnd();
         return string.IsNullOrWhiteSpace(normalized) ? null : normalized;
     }
 

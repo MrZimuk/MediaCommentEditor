@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Text;
 using MediaCommentEditor.Core.IO;
 using MediaCommentEditor.Core.Models;
 using MediaCommentEditor.Core.Services;
@@ -39,6 +41,55 @@ public sealed class MediaCommentServiceTests : IDisposable
         MediaWriteResult res = _service.WriteComment(jpgPath, "Alpha\r\nBeta\rGamma   \r\n");
         Assert.True(res.Success);
         Assert.Equal("Alpha\nBeta\nGamma", _service.ReadComment(jpgPath));
+    }
+
+    [Fact]
+    public void ReadComment_NormalizesExistingCrLfStoredByExternalTools()
+    {
+        string jpgPath = Path.Combine(_tempDir, "external_crlf.jpg");
+        byte[] app1Tiff = BuildRawTiffWithUserComment("test\r\ntest\r\n\r\ntest");
+        byte[] app1Payload = [.."Exif\0\0"u8, ..app1Tiff];
+        byte[] app1Segment = new byte[4 + app1Payload.Length];
+        app1Segment[0] = 0xFF;
+        app1Segment[1] = 0xE1;
+        BinaryPrimitives.WriteUInt16BigEndian(app1Segment.AsSpan(2, 2), (ushort)(2 + app1Payload.Length));
+        app1Payload.CopyTo(app1Segment, 4);
+
+        byte[] jpg = [0xFF, 0xD8, ..app1Segment, 0xFF, 0xDA, 0x00, 0x04, 0x01, 0x00, 0x11, 0xFF, 0xD9];
+        File.WriteAllBytes(jpgPath, jpg);
+
+        string? read = _service.ReadComment(jpgPath);
+        Assert.Equal("test\ntest\n\ntest", read);
+        Assert.DoesNotContain("\r", read);
+    }
+
+    private static byte[] BuildRawTiffWithUserComment(string rawComment)
+    {
+        byte[] payload = [.."ASCII\0\0\0"u8, ..Encoding.ASCII.GetBytes(rawComment), 0];
+        const int ifd0Offset = 8;
+        const int exifIfdOffset = ifd0Offset + 2 + 12 + 4;
+        const int dataOffset = exifIfdOffset + 2 + 12 + 4;
+
+        byte[] tiff = new byte[dataOffset + payload.Length];
+        tiff[0] = (byte)'I';
+        tiff[1] = (byte)'I';
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(2, 2), 0x002A);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(4, 4), ifd0Offset);
+
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(ifd0Offset, 2), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(ifd0Offset + 2, 2), 0x8769);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(ifd0Offset + 4, 2), 4);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(ifd0Offset + 6, 4), 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(ifd0Offset + 10, 4), exifIfdOffset);
+
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(exifIfdOffset, 2), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(exifIfdOffset + 2, 2), 0x9286);
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(exifIfdOffset + 4, 2), 7);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(exifIfdOffset + 6, 4), (uint)payload.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(exifIfdOffset + 10, 4), dataOffset);
+
+        payload.CopyTo(tiff, dataOffset);
+        return tiff;
     }
 
     [Fact]
