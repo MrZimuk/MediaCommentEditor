@@ -81,3 +81,11 @@ public enum AppThemePreference
     Dark,
     Light
 }
+
+public enum PreviewPlacement
+{
+    Center,
+    Left,
+    Right,
+    Hidden
+}

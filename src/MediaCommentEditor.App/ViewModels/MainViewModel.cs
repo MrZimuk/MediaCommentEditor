@@ -72,8 +72,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _editorFontSize = Math.Clamp(_settings.EditorFontSize, 11.0, 28.0);
         _windowWidth = Math.Max(900.0, _settings.WindowWidth);
         _windowHeight = Math.Max(600.0, _settings.WindowHeight);
-        _leftPaneWidth = Math.Clamp(_settings.LeftPaneWidth, 200.0, 560.0);
-        _rightPaneWidth = Math.Clamp(_settings.RightPaneWidth, 260.0, 620.0);
+        _leftPaneWidth = Math.Clamp(_settings.LeftPaneWidth, 200.0, 2400.0);
+        _rightPaneWidth = Math.Clamp(_settings.RightPaneWidth, 240.0, 2400.0);
+        _previewPlacement = _settings.PreviewPlacement;
+        _isSpellCheckEnabled = _settings.IsSpellCheckEnabled;
 
         ApplySort();
         ApplyTheme(_themePreference);
@@ -89,6 +91,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public IReadOnlyList<MediaTypeFilter> MediaTypeFilters { get; } = Enum.GetValues<MediaTypeFilter>();
     public IReadOnlyList<BulkEditMode> BulkEditModes { get; } = Enum.GetValues<BulkEditMode>();
     public IReadOnlyList<AppThemePreference> ThemePreferences { get; } = Enum.GetValues<AppThemePreference>();
+    public IReadOnlyList<PreviewPlacement> PreviewPlacements { get; } = Enum.GetValues<PreviewPlacement>();
     public IReadOnlyList<string> BulkSeparatorPresets { get; } =
     [
         "New line (\\n)",
@@ -102,6 +105,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public Action<string?>? RequestFolderPicker { get; set; }
     public Action<MediaItemViewModel?>? RequestSelectionSync { get; set; }
     public Action<string>? ShowErrorMessage { get; set; }
+    public Action? RequestLayoutRefresh { get; set; }
 
     [ObservableProperty]
     private string? _currentFolderPath;
@@ -147,6 +151,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private double _rightPaneWidth;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPreviewEnabled))]
+    private PreviewPlacement _previewPlacement;
+
+    [ObservableProperty]
+    private bool _isSpellCheckEnabled;
 
     [ObservableProperty]
     private MediaItemViewModel? _selectedItem;
@@ -230,6 +241,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsSingleMode => SelectedItem is not null && !IsBulkMode;
     public bool HasNoSelection => SelectedItem is null && !IsBulkMode;
     public bool IsAutoSaveEnabled => SaveMode == SaveMode.AutoSaveOnSwitch;
+    public bool IsPreviewEnabled => PreviewPlacement != PreviewPlacement.Hidden;
     public bool IsCustomBulkSeparator => BulkSeparatorPreset == "Custom";
 
     public string DraftStatsText
@@ -267,6 +279,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _settings.WindowHeight = WindowHeight;
         _settings.LeftPaneWidth = LeftPaneWidth;
         _settings.RightPaneWidth = RightPaneWidth;
+        _settings.PreviewPlacement = PreviewPlacement;
+        _settings.IsSpellCheckEnabled = IsSpellCheckEnabled;
         return _settings;
     }
 
@@ -323,7 +337,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         PreviewImage = null;
         IsPhotoPreviewVisible = false;
         IsVideoPreviewVisible = false;
-        IsEmptyPreviewVisible = true;
+        IsEmptyPreviewVisible = IsPreviewEnabled;
         _activeItem = null;
         SelectedItem = null;
         _selectedItems.Clear();
@@ -391,7 +405,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         try
         {
-            await _scannerService.IndexCommentsAsync(paths, (path, comment) =>
+            await _scannerService.IndexCommentsAsync(paths, (path, comment, duration) =>
             {
                 if (!lookup.TryGetValue(path, out MediaItemViewModel? item))
                 {
@@ -409,6 +423,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 {
                     if (ct.IsCancellationRequested) return;
                     item.Comment = comment;
+                    item.Duration = duration;
                     item.IsCommentLoaded = true;
                     IndexedCount = currentProcessed;
                     NotedCount = Items.Count(i => i.HasComment);
@@ -492,8 +507,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (!nextPrimary.IsCommentLoaded)
         {
-            string? comment = await Task.Run(() => _commentService.ReadComment(nextPrimary.FilePath));
+            (string? comment, TimeSpan? duration) = await Task.Run(() =>
+            {
+                string? c = _commentService.ReadComment(nextPrimary.FilePath);
+                TimeSpan? d = nextPrimary.IsVideo ? VideoDurationReader.ReadDuration(nextPrimary.FilePath) : null;
+                return (c, d);
+            });
             nextPrimary.Comment = comment;
+            nextPrimary.Duration ??= duration;
             nextPrimary.IsCommentLoaded = true;
             NotedCount = Items.Count(i => i.HasComment);
             OnPropertyChanged(nameof(FolderSummaryText));
@@ -550,6 +571,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _previewCts?.Dispose();
         _previewCts = new CancellationTokenSource();
         CancellationToken ct = _previewCts.Token;
+
+        if (!IsPreviewEnabled)
+        {
+            _videoPlayerController.StopAndDetachMedia();
+            PreviewImage = null;
+            IsPhotoPreviewVisible = false;
+            IsVideoPreviewVisible = false;
+            IsEmptyPreviewVisible = false;
+            return;
+        }
 
         if (item.IsVideo)
         {
@@ -946,6 +977,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ApplyTheme(value);
         _settingsService.Save(SnapshotSettings());
     }
+
+    partial void OnPreviewPlacementChanged(PreviewPlacement value)
+    {
+        OnPropertyChanged(nameof(IsPreviewEnabled));
+        _settingsService.Save(SnapshotSettings());
+        RequestLayoutRefresh?.Invoke();
+
+        if (value == PreviewPlacement.Hidden)
+        {
+            _previewCts?.Cancel();
+            _videoPlayerController.StopAndDetachMedia();
+            PreviewImage = null;
+            IsPhotoPreviewVisible = false;
+            IsVideoPreviewVisible = false;
+            IsEmptyPreviewVisible = false;
+        }
+        else if (SelectedItem is not null && !IsBulkMode)
+        {
+            _ = LoadPreviewAsync(SelectedItem);
+        }
+        else
+        {
+            IsEmptyPreviewVisible = true;
+        }
+    }
+
+    partial void OnIsSpellCheckEnabledChanged(bool value) => _settingsService.Save(SnapshotSettings());
 
     partial void OnBulkSeparatorPresetChanged(string value) => OnPropertyChanged(nameof(IsCustomBulkSeparator));
 

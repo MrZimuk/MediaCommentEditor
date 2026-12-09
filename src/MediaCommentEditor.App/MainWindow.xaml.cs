@@ -1,8 +1,11 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using MediaCommentEditor.App.ViewModels;
+using MediaCommentEditor.Core.Models;
 using Microsoft.Win32;
 
 namespace MediaCommentEditor.App;
@@ -12,6 +15,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private bool _isSyncingSelection;
     private bool _allowCloseAfterCommit;
+    private PreviewPlacement? _appliedPlacement;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -19,14 +23,125 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
 
-        LeftPaneColumn.Width = new GridLength(_viewModel.LeftPaneWidth, GridUnitType.Pixel);
-        RightPaneColumn.Width = new GridLength(_viewModel.RightPaneWidth, GridUnitType.Pixel);
-
         _viewModel.RequestFolderPicker = ShowFolderPicker;
         _viewModel.RequestSelectionSync = SyncListSelection;
+        _viewModel.RequestLayoutRefresh = ApplyPaneLayout;
         _viewModel.ConfirmUnsavedChangesAsync = ShowUnsavedChangesPromptAsync;
         _viewModel.ShowErrorMessage = msg =>
             MessageBox.Show(this, msg, "MediaCommentEditor", MessageBoxButton.OK, MessageBoxImage.Error);
+
+        ApplyPaneLayout();
+    }
+
+    private void ApplyPaneLayout()
+    {
+        SaveCurrentPaneWidths();
+
+        PreviewPlacement placement = _viewModel.PreviewPlacement;
+        double filesWidth = Math.Max(200.0, _viewModel.LeftPaneWidth);
+        double editorWidth = Math.Max(240.0, _viewModel.RightPaneWidth);
+
+        PreviewPane.Visibility = placement == PreviewPlacement.Hidden
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
+        switch (placement)
+        {
+            case PreviewPlacement.Left:
+                SetStarColumn(Col0, 240.0);
+                SetSplitterColumn(SplitCol1, Splitter1, visible: true);
+                SetPixelColumn(Col2, filesWidth, 200.0);
+                SetSplitterColumn(SplitCol3, Splitter2, visible: true);
+                SetPixelColumn(Col4, editorWidth, 240.0);
+
+                Grid.SetColumn(PreviewPane, 0);
+                Grid.SetColumn(FilesPane, 2);
+                Grid.SetColumn(EditorPane, 4);
+                break;
+
+            case PreviewPlacement.Right:
+                SetPixelColumn(Col0, filesWidth, 200.0);
+                SetSplitterColumn(SplitCol1, Splitter1, visible: true);
+                SetPixelColumn(Col2, editorWidth, 240.0);
+                SetSplitterColumn(SplitCol3, Splitter2, visible: true);
+                SetStarColumn(Col4, 240.0);
+
+                Grid.SetColumn(FilesPane, 0);
+                Grid.SetColumn(EditorPane, 2);
+                Grid.SetColumn(PreviewPane, 4);
+                break;
+
+            case PreviewPlacement.Hidden:
+                SetStarColumn(Col0, 220.0);
+                SetSplitterColumn(SplitCol1, Splitter1, visible: true);
+                SetPixelColumn(Col2, editorWidth, 240.0);
+                SetSplitterColumn(SplitCol3, Splitter2, visible: false);
+                Col4.MinWidth = 0;
+                Col4.Width = new GridLength(0, GridUnitType.Pixel);
+
+                Grid.SetColumn(FilesPane, 0);
+                Grid.SetColumn(EditorPane, 2);
+                Grid.SetColumn(PreviewPane, 4);
+                break;
+
+            case PreviewPlacement.Center:
+            default:
+                SetPixelColumn(Col0, filesWidth, 200.0);
+                SetSplitterColumn(SplitCol1, Splitter1, visible: true);
+                SetStarColumn(Col2, 240.0);
+                SetSplitterColumn(SplitCol3, Splitter2, visible: true);
+                SetPixelColumn(Col4, editorWidth, 240.0);
+
+                Grid.SetColumn(FilesPane, 0);
+                Grid.SetColumn(PreviewPane, 2);
+                Grid.SetColumn(EditorPane, 4);
+                break;
+        }
+
+        _appliedPlacement = placement;
+    }
+
+    private void SaveCurrentPaneWidths()
+    {
+        if (_appliedPlacement is null)
+        {
+            return;
+        }
+
+        if (_appliedPlacement != PreviewPlacement.Hidden && FilesPane.ActualWidth > 0)
+        {
+            _viewModel.LeftPaneWidth = FilesPane.ActualWidth;
+        }
+        if (EditorPane.ActualWidth > 0)
+        {
+            _viewModel.RightPaneWidth = EditorPane.ActualWidth;
+        }
+    }
+
+    private static void SetPixelColumn(ColumnDefinition col, double width, double minWidth)
+    {
+        col.MinWidth = minWidth;
+        col.Width = new GridLength(width, GridUnitType.Pixel);
+    }
+
+    private static void SetStarColumn(ColumnDefinition col, double minWidth)
+    {
+        col.MinWidth = minWidth;
+        col.Width = new GridLength(1, GridUnitType.Star);
+    }
+
+    private static void SetSplitterColumn(ColumnDefinition col, GridSplitter splitter, bool visible)
+    {
+        if (visible)
+        {
+            col.Width = new GridLength(5, GridUnitType.Pixel);
+            splitter.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            col.Width = new GridLength(0, GridUnitType.Pixel);
+            splitter.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void ShowFolderPicker(string? initialFolder)
@@ -58,8 +173,17 @@ public partial class MainWindow : Window
             }
             else
             {
+                bool keepFocusInList = MediaListBox.IsKeyboardFocusWithin;
                 MediaListBox.SelectedItem = item;
                 MediaListBox.ScrollIntoView(item);
+
+                if (keepFocusInList)
+                {
+                    if (MediaListBox.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container)
+                    {
+                        container.Focus();
+                    }
+                }
             }
         }
         finally
@@ -163,6 +287,23 @@ public partial class MainWindow : Window
     {
         ModifierKeys mods = Keyboard.Modifiers;
 
+        if (mods == ModifierKeys.None && (e.Key == Key.Left || e.Key == Key.Right))
+        {
+            if (!IsFocusInsideHorizontalControl())
+            {
+                if (e.Key == Key.Right)
+                {
+                    await _viewModel.NavigateNextCommand.ExecuteAsync(null);
+                }
+                else
+                {
+                    await _viewModel.NavigatePreviousCommand.ExecuteAsync(null);
+                }
+                e.Handled = true;
+                return;
+            }
+        }
+
         if (mods == ModifierKeys.Control && e.Key == Key.O)
         {
             _viewModel.OpenFolderCommand.Execute(null);
@@ -226,10 +367,28 @@ public partial class MainWindow : Window
         }
     }
 
+    private static bool IsFocusInsideHorizontalControl()
+    {
+        if (Keyboard.FocusedElement is not DependencyObject current)
+        {
+            return false;
+        }
+
+        while (current is not null)
+        {
+            if (current is TextBoxBase or PasswordBox or ComboBox or Slider or ScrollBar)
+            {
+                return true;
+            }
+            current = VisualTreeHelper.GetParent(current);
+        }
+
+        return false;
+    }
+
     private async void Window_OnClosing(object? sender, CancelEventArgs e)
     {
-        _viewModel.LeftPaneWidth = LeftPaneColumn.ActualWidth > 0 ? LeftPaneColumn.ActualWidth : _viewModel.LeftPaneWidth;
-        _viewModel.RightPaneWidth = RightPaneColumn.ActualWidth > 0 ? RightPaneColumn.ActualWidth : _viewModel.RightPaneWidth;
+        SaveCurrentPaneWidths();
 
         if (_allowCloseAfterCommit || !_viewModel.IsDraftDirty)
         {

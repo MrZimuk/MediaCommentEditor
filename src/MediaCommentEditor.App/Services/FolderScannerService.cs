@@ -1,4 +1,5 @@
 using System.IO;
+using MediaCommentEditor.Core.Metadata;
 using MediaCommentEditor.Core.Models;
 using MediaCommentEditor.Core.Services;
 
@@ -76,7 +77,7 @@ public sealed class FolderScannerService(MediaCommentService commentService)
 
     public async Task IndexCommentsAsync(
         IReadOnlyList<string> filePaths,
-        Action<string, string?> onItemRead,
+        Action<string, string?, TimeSpan?> onItemRead,
         CancellationToken cancellationToken)
     {
         ParallelOptions options = new()
@@ -89,7 +90,10 @@ public sealed class FolderScannerService(MediaCommentService commentService)
         {
             ct.ThrowIfCancellationRequested();
             string? comment = commentService.ReadComment(path);
-            onItemRead(path, comment);
+            TimeSpan? duration = commentService.GetMediaKind(path) == MediaKind.Video
+                ? VideoDurationReader.ReadDuration(path)
+                : null;
+            onItemRead(path, comment, duration);
             return ValueTask.CompletedTask;
         }).ConfigureAwait(false);
     }

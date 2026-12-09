@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MediaCommentEditor.App.Services;
+using MediaCommentEditor.Core.Metadata;
 using MediaCommentEditor.Core.Models;
 
 namespace MediaCommentEditor.App.ViewModels;
@@ -63,6 +64,20 @@ public sealed partial class MediaItemViewModel : ObservableObject
 
     [ObservableProperty]
     private BitmapSource? _thumbnail;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DurationText))]
+    [NotifyPropertyChangedFor(nameof(VideoBadgeText))]
+    [NotifyPropertyChangedFor(nameof(ListMetaText))]
+    private TimeSpan? _duration;
+
+    public string DurationText => VideoDurationReader.FormatDuration(Duration);
+
+    public string VideoBadgeText => string.IsNullOrEmpty(DurationText) ? "▶" : $"▶ {DurationText}";
+
+    public string ListMetaText => IsVideo && !string.IsNullOrEmpty(DurationText)
+        ? DurationText
+        : ExtensionLabel;
 
     public bool HasComment => !string.IsNullOrWhiteSpace(Comment);
 

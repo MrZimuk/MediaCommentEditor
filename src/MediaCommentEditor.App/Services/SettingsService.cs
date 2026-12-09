@@ -19,6 +19,8 @@ public sealed class AppSettings
     public double WindowHeight { get; set; } = 840.0;
     public double LeftPaneWidth { get; set; } = 310.0;
     public double RightPaneWidth { get; set; } = 360.0;
+    public PreviewPlacement PreviewPlacement { get; set; } = PreviewPlacement.Center;
+    public bool IsSpellCheckEnabled { get; set; } = true;
 }
 
 public sealed class SettingsService
