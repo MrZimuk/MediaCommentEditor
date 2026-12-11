@@ -6,6 +6,7 @@
         xmlns:models="clr-namespace:MediaCommentEditor.Core.Models;assembly=MediaCommentEditor.Core"
         xmlns:vm="clr-namespace:MediaCommentEditor.App.ViewModels"
         Title="MediaCommentEditor"
+        Icon="Assets/app.ico"
         Width="{Binding WindowWidth, Mode=TwoWay}"
         Height="{Binding WindowHeight, Mode=TwoWay}"
         MinWidth="900"
