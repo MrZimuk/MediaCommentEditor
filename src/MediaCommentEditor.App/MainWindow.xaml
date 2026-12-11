@@ -550,6 +550,7 @@
                              HorizontalScrollBarVisibility="Disabled"
                              VerticalContentAlignment="Top"
                              Padding="10"
+                             IsVisibleChanged="EditorTextBox_OnIsVisibleChanged"
                              SpellCheck.IsEnabled="{Binding IsSpellCheckEnabled}" />
 
                     <DockPanel Grid.Row="3" Margin="0,6,0,8">
@@ -636,11 +637,17 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0"
-                               Text="{Binding SelectedCount, StringFormat='Bulk Edit ({0} items)'}"
-                               FontSize="16"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,8" />
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <ToggleButton DockPanel.Dock="Right"
+                                      Content="ABC✓"
+                                      Padding="7,2"
+                                      IsChecked="{Binding IsSpellCheckEnabled}"
+                                      ToolTip="Toggle spell check (red underline)" />
+                        <TextBlock Text="{Binding SelectedCount, StringFormat='Bulk Edit ({0} items)'}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
 
                     <StackPanel Grid.Row="1" Margin="0,0,0,8">
                         <TextBlock Text="Operation:" FontSize="12" Opacity="0.8" Margin="0,0,0,4" />
@@ -656,7 +663,8 @@
                                  ToolTip="Use \n for newline" />
                     </StackPanel>
 
-                    <TextBox Grid.Row="3"
+                    <TextBox x:Name="BulkTextBox"
+                             Grid.Row="3"
                              Text="{Binding BulkText, UpdateSourceTrigger=PropertyChanged}"
                              FontSize="{Binding EditorFontSize}"
                              AcceptsReturn="True"
@@ -664,6 +672,7 @@
                              VerticalScrollBarVisibility="Auto"
                              VerticalContentAlignment="Top"
                              Padding="10"
+                             IsVisibleChanged="EditorTextBox_OnIsVisibleChanged"
                              SpellCheck.IsEnabled="{Binding IsSpellCheckEnabled}" />
 
                     <StackPanel Grid.Row="4" Margin="0,10,0,6">

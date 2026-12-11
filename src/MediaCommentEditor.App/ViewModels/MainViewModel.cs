@@ -106,6 +106,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public Action<MediaItemViewModel?>? RequestSelectionSync { get; set; }
     public Action<string>? ShowErrorMessage { get; set; }
     public Action? RequestLayoutRefresh { get; set; }
+    public Action? RequestSpellCheckRedraw { get; set; }
 
     [ObservableProperty]
     private string? _currentFolderPath;
@@ -1003,7 +1004,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    partial void OnIsSpellCheckEnabledChanged(bool value) => _settingsService.Save(SnapshotSettings());
+    partial void OnIsSpellCheckEnabledChanged(bool value)
+    {
+        _settingsService.Save(SnapshotSettings());
+        RequestSpellCheckRedraw?.Invoke();
+    }
 
     partial void OnBulkSeparatorPresetChanged(string value) => OnPropertyChanged(nameof(IsCustomBulkSeparator));
 

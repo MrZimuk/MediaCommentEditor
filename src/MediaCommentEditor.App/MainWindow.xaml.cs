@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MediaCommentEditor.App.ViewModels;
 using MediaCommentEditor.Core.Models;
 using Microsoft.Win32;
@@ -16,6 +17,8 @@ public partial class MainWindow : Window
     private bool _isSyncingSelection;
     private bool _allowCloseAfterCommit;
     private PreviewPlacement? _appliedPlacement;
+    private bool _commentRedrawPending;
+    private bool _bulkRedrawPending;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -26,11 +29,81 @@ public partial class MainWindow : Window
         _viewModel.RequestFolderPicker = ShowFolderPicker;
         _viewModel.RequestSelectionSync = SyncListSelection;
         _viewModel.RequestLayoutRefresh = ApplyPaneLayout;
+        _viewModel.RequestSpellCheckRedraw = RefreshEditorSpellCheckVisuals;
         _viewModel.ConfirmUnsavedChangesAsync = ShowUnsavedChangesPromptAsync;
         _viewModel.ShowErrorMessage = msg =>
             MessageBox.Show(this, msg, "MediaCommentEditor", MessageBoxButton.OK, MessageBoxImage.Error);
 
         ApplyPaneLayout();
+    }
+
+    private void RefreshEditorSpellCheckVisuals()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (CommentTextBox.IsVisible)
+            {
+                _commentRedrawPending = false;
+                ForceRedrawTextBox(CommentTextBox);
+            }
+            else
+            {
+                _commentRedrawPending = true;
+            }
+
+            if (BulkTextBox.IsVisible)
+            {
+                _bulkRedrawPending = false;
+                ForceRedrawTextBox(BulkTextBox);
+            }
+            else
+            {
+                _bulkRedrawPending = true;
+            }
+        });
+    }
+
+    private void EditorTextBox_OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is not true || sender is not TextBox textBox)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(textBox, CommentTextBox) && _commentRedrawPending)
+        {
+            _commentRedrawPending = false;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ForceRedrawTextBox(CommentTextBox));
+        }
+        else if (ReferenceEquals(textBox, BulkTextBox) && _bulkRedrawPending)
+        {
+            _bulkRedrawPending = false;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ForceRedrawTextBox(BulkTextBox));
+        }
+    }
+
+    private static void ForceRedrawTextBox(TextBox textBox)
+    {
+        if (!textBox.IsVisible)
+        {
+            return;
+        }
+
+        int textLen = textBox.Text?.Length ?? 0;
+        int selectionStart = Math.Clamp(textBox.SelectionStart, 0, textLen);
+        int selectionLength = Math.Clamp(textBox.SelectionLength, 0, textLen - selectionStart);
+        double verticalOffset = textBox.VerticalOffset;
+        TextWrapping originalWrapping = textBox.TextWrapping;
+
+        textBox.TextWrapping = originalWrapping == TextWrapping.Wrap
+            ? TextWrapping.NoWrap
+            : TextWrapping.Wrap;
+        textBox.UpdateLayout();
+        textBox.TextWrapping = originalWrapping;
+        textBox.UpdateLayout();
+
+        textBox.Select(selectionStart, selectionLength);
+        textBox.ScrollToVerticalOffset(verticalOffset);
     }
 
     private void ApplyPaneLayout()
