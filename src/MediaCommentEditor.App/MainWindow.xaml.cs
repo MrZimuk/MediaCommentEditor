@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MediaCommentEditor.App.Dialogs;
 using MediaCommentEditor.App.ViewModels;
 using MediaCommentEditor.Core.Models;
 using Microsoft.Win32;
@@ -19,6 +20,8 @@ public partial class MainWindow : Window
     private PreviewPlacement? _appliedPlacement;
     private bool _commentRedrawPending;
     private bool _bulkRedrawPending;
+    private FindReplaceDialog? _findReplaceDialog;
+    private FindReplaceViewModel? _findReplaceViewModel;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -30,6 +33,7 @@ public partial class MainWindow : Window
         _viewModel.RequestSelectionSync = SyncListSelection;
         _viewModel.RequestLayoutRefresh = ApplyPaneLayout;
         _viewModel.RequestSpellCheckRedraw = RefreshEditorSpellCheckVisuals;
+        _viewModel.RequestFindReplaceDialog = ShowFindReplaceDialog;
         _viewModel.ConfirmUnsavedChangesAsync = ShowUnsavedChangesPromptAsync;
         _viewModel.ShowErrorMessage = msg =>
             MessageBox.Show(this, msg, "MediaCommentEditor", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -217,6 +221,37 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ShowFindReplaceDialog()
+    {
+        if (_findReplaceDialog is not null)
+        {
+            _findReplaceViewModel?.RefreshDefaultScope();
+            if (_findReplaceDialog.WindowState == WindowState.Minimized)
+            {
+                _findReplaceDialog.WindowState = WindowState.Normal;
+            }
+            _findReplaceDialog.Activate();
+            _findReplaceDialog.FocusFindBox();
+            return;
+        }
+
+        _findReplaceViewModel = new FindReplaceViewModel(
+            _viewModel,
+            _viewModel.CommentService,
+            _viewModel.VideoPlayer);
+
+        _findReplaceDialog = new FindReplaceDialog(_findReplaceViewModel)
+        {
+            Owner = this
+        };
+        _findReplaceDialog.Closed += (_, _) =>
+        {
+            _findReplaceDialog = null;
+            _findReplaceViewModel = null;
+        };
+        _findReplaceDialog.Show();
+    }
+
     private void ShowFolderPicker(string? initialFolder)
     {
         OpenFolderDialog dialog = new()
@@ -391,6 +426,11 @@ public partial class MainWindow : Window
         {
             SearchBox.Focus();
             SearchBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (mods == ModifierKeys.Control && e.Key == Key.H)
+        {
+            _viewModel.OpenFindReplaceCommand.Execute(null);
             e.Handled = true;
         }
         else if (mods == ModifierKeys.Control && e.Key == Key.S)

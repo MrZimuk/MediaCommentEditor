@@ -228,6 +228,12 @@
                               ItemsSource="{Binding MediaTypeFilters}"
                               SelectedItem="{Binding MediaTypeFilter}"
                               ToolTip="Filter by media type" />
+
+                    <Button Content="⇄ Replace"
+                            Margin="6,0,0,0"
+                            Padding="10,5"
+                            Command="{Binding OpenFindReplaceCommand}"
+                            ToolTip="Find &amp; Replace in comments across files (Ctrl+H)" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Margin="0,2,10,2">

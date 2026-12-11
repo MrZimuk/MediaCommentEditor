@@ -89,3 +89,10 @@ public enum PreviewPlacement
     Right,
     Hidden
 }
+
+public enum FindReplaceScope
+{
+    AllFiles,
+    FilteredFiles,
+    SelectedFiles
+}

@@ -107,6 +107,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public Action<string>? ShowErrorMessage { get; set; }
     public Action? RequestLayoutRefresh { get; set; }
     public Action? RequestSpellCheckRedraw { get; set; }
+    public Action? RequestFindReplaceDialog { get; set; }
+
+    internal MediaCommentService CommentService => _commentService;
 
     [ObservableProperty]
     private string? _currentFolderPath;
@@ -816,6 +819,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void DecreaseFontSize() => EditorFontSize = Math.Max(11.0, EditorFontSize - 1.0);
+
+    [RelayCommand]
+    private void OpenFindReplace() => RequestFindReplaceDialog?.Invoke();
+
+    public IReadOnlyList<MediaItemViewModel> GetItemsForScope(FindReplaceScope scope) => scope switch
+    {
+        FindReplaceScope.AllFiles => [.. Items],
+        FindReplaceScope.FilteredFiles => FilteredItemsView.Cast<MediaItemViewModel>().ToList(),
+        FindReplaceScope.SelectedFiles => [.. _selectedItems],
+        _ => [.. Items]
+    };
+
+    public void NotifyItemsExternallyUpdated(IReadOnlyCollection<MediaItemViewModel> updatedItems)
+    {
+        if (SelectedItem is not null && updatedItems.Contains(SelectedItem))
+        {
+            _sessionOriginalComment = SelectedItem.Comment;
+            SetDraftSilently(ToEditorText(SelectedItem.Comment));
+            UpdateRevertState();
+            OnPropertyChanged(nameof(FileMetadataSummary));
+        }
+
+        NotedCount = Items.Count(i => i.HasComment);
+        OnPropertyChanged(nameof(FolderSummaryText));
+        if (CommentFilter != CommentFilter.All || SortField == SortField.HasComment || !string.IsNullOrWhiteSpace(SearchText))
+        {
+            RefreshFilteredView();
+        }
+    }
+
+    public async Task SelectItemAsync(MediaItemViewModel item)
+    {
+        if (!Items.Contains(item))
+        {
+            return;
+        }
+        RequestSelectionSync?.Invoke(item);
+        await HandleSelectionChangedAsync([item]);
+    }
 
     [RelayCommand]
     private void OpenInExplorer()
