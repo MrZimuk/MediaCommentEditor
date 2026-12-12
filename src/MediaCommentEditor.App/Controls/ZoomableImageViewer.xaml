@@ -9,20 +9,20 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="Viewport"
-              Grid.Row="0"
-              ClipToBounds="True"
-              Background="Transparent"
-              MouseWheel="Viewport_OnMouseWheel"
-              MouseLeftButtonDown="Viewport_OnMouseLeftButtonDown"
-              MouseMove="Viewport_OnMouseMove"
-              MouseLeftButtonUp="Viewport_OnMouseLeftButtonUp"
-              SizeChanged="Viewport_OnSizeChanged">
+        <Canvas x:Name="Viewport"
+                Grid.Row="0"
+                ClipToBounds="True"
+                Background="Transparent"
+                MouseWheel="Viewport_OnMouseWheel"
+                MouseLeftButtonDown="Viewport_OnMouseLeftButtonDown"
+                MouseMove="Viewport_OnMouseMove"
+                MouseLeftButtonUp="Viewport_OnMouseLeftButtonUp"
+                SizeChanged="Viewport_OnSizeChanged">
             <Image x:Name="ImageElement"
                    RenderOptions.BitmapScalingMode="HighQuality"
                    Stretch="None"
-                   HorizontalAlignment="Left"
-                   VerticalAlignment="Top">
+                   Canvas.Left="0"
+                   Canvas.Top="0">
                 <Image.RenderTransform>
                     <TransformGroup>
                         <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
@@ -30,7 +30,7 @@
                     </TransformGroup>
                 </Image.RenderTransform>
             </Image>
-        </Grid>
+        </Canvas>
 
         <Border Grid.Row="1"
                 Padding="10,6"

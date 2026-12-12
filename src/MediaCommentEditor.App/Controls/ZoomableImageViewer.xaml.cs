@@ -88,7 +88,7 @@ public partial class ZoomableImageViewer : UserControl
         BitmapSource? src = ImageSource;
         if (src is null) return;
 
-        newScale = Math.Clamp(newScale, 0.05, 16.0);
+        newScale = Math.Clamp(newScale, 0.01, 16.0);
         _isFitMode = false;
 
         Point anchor = center ?? new Point(Viewport.ActualWidth / 2.0, Viewport.ActualHeight / 2.0);
