@@ -35,6 +35,13 @@ public partial class MainWindow : Window
         _viewModel.RequestSpellCheckRedraw = RefreshEditorSpellCheckVisuals;
         _viewModel.RequestFindReplaceDialog = ShowFindReplaceDialog;
         _viewModel.ConfirmUnsavedChangesAsync = ShowUnsavedChangesPromptAsync;
+        _viewModel.ConfirmBulkClearAsync = count => Task.FromResult(
+            MessageBox.Show(
+                this,
+                $"Clear embedded comments from {count} selected files?",
+                "Clear Comments",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question) == MessageBoxResult.Yes);
         _viewModel.ShowErrorMessage = msg =>
             MessageBox.Show(this, msg, "MediaCommentEditor", MessageBoxButton.OK, MessageBoxImage.Error);
 

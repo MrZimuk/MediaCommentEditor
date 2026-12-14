@@ -722,11 +722,12 @@
 
                         <Button Grid.Row="0"
                                 Grid.ColumnSpan="3"
-                                Content="{Binding SelectedCount, StringFormat='Apply to {0} Selected Files'}"
                                 Padding="10,7"
                                 FontWeight="SemiBold"
                                 Visibility="{Binding IsBulkBusy, Converter={StaticResource InvBoolToVis}}"
-                                Command="{Binding ApplyBulkEditCommand}" />
+                                Command="{Binding ApplyBulkEditCommand}">
+                            <TextBlock Text="{Binding SelectedCount, StringFormat='Save to {0} Files'}" />
+                        </Button>
                         <Button Grid.Row="0"
                                 Grid.ColumnSpan="3"
                                 Content="Cancel"
@@ -736,16 +737,16 @@
 
                         <Button Grid.Row="2"
                                 Grid.Column="0"
-                                Content="Clear Text"
-                                Padding="8,6"
-                                IsEnabled="{Binding IsBulkTextEnabled}"
-                                Command="{Binding ClearBulkTextCommand}" />
-                        <Button Grid.Row="2"
-                                Grid.Column="2"
                                 Content="⇄ Find &amp; Replace"
                                 Padding="8,6"
                                 Command="{Binding OpenFindReplaceCommand}"
                                 ToolTip="Find &amp; Replace across selected files (Ctrl+H)" />
+                        <Button Grid.Row="2"
+                                Grid.Column="2"
+                                Content="Clear Comments"
+                                Padding="8,6"
+                                IsEnabled="{Binding IsBulkBusy, Converter={StaticResource InvBoolToVis}}"
+                                Command="{Binding ClearBulkCommentsCommand}" />
                     </Grid>
 
                     <StackPanel Grid.Row="6" Margin="0,0,0,8">

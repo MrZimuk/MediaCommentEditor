@@ -104,6 +104,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     ];
 
     public Func<string, Task<UnsavedChangesChoice>>? ConfirmUnsavedChangesAsync { get; set; }
+    public Func<int, Task<bool>>? ConfirmBulkClearAsync { get; set; }
     public Action<string?>? RequestFolderPicker { get; set; }
     public Action<MediaItemViewModel?>? RequestSelectionSync { get; set; }
     public Action<string>? ShowErrorMessage { get; set; }
@@ -925,14 +926,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task ApplyBulkEditAsync()
+    private async Task ApplyBulkEditAsync() =>
+        await ExecuteBulkOperationAsync(BulkMode, BulkText, ResolveBulkSeparator());
+
+    [RelayCommand]
+    private async Task ClearBulkCommentsAsync()
     {
         if (IsBulkBusy || _selectedItems.Count == 0)
         {
             return;
         }
 
-        string separator = ResolveBulkSeparator();
+        if (ConfirmBulkClearAsync is not null && !await ConfirmBulkClearAsync(_selectedItems.Count))
+        {
+            return;
+        }
+
+        await ExecuteBulkOperationAsync(BulkEditMode.Clear, null, "\n");
+    }
+
+    private async Task ExecuteBulkOperationAsync(BulkEditMode mode, string? text, string separator)
+    {
+        if (IsBulkBusy || _selectedItems.Count == 0)
+        {
+            return;
+        }
+
         List<MediaItemViewModel> targets = [.. _selectedItems];
         List<string> targetPaths = targets.Select(t => t.FilePath).ToList();
 
@@ -960,8 +979,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             BulkEditSummary summary = await _commentService.BulkApplyCommentAsync(
                 targetPaths,
-                BulkMode,
-                BulkText,
+                mode,
+                text,
                 separator,
                 writeWrapper: (path, action) => _videoPlayerController.ExecuteWithReleasedHandleAsync(path, action),
                 progress: progress,
@@ -1011,9 +1030,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void CancelBulkEdit() => _bulkCts?.Cancel();
-
-    [RelayCommand]
-    private void ClearBulkText() => BulkText = string.Empty;
 
     partial void OnBulkModeChanged(BulkEditMode value)
     {

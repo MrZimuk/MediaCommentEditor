@@ -210,12 +210,13 @@
                             Margin="0,0,8,0"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"
                             Command="{Binding CancelOperationCommand}" />
-                    <Button Content="{Binding CheckedFileCount, StringFormat='Replace Checked ({0})'}"
-                            Padding="14,6"
+                    <Button Padding="14,6"
                             Margin="0,0,8,0"
                             FontWeight="SemiBold"
                             IsEnabled="{Binding CanReplaceChecked}"
-                            Command="{Binding ReplaceCheckedCommand}" />
+                            Command="{Binding ReplaceCheckedCommand}">
+                        <TextBlock Text="{Binding CheckedFileCount, StringFormat='Replace Checked ({0})'}" />
+                    </Button>
                     <Button Content="Close"
                             Padding="14,6"
                             Click="CloseButton_Click" />
