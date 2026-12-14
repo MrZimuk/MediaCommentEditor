@@ -381,6 +381,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _selectedItems.Clear();
         SelectedCount = 0;
         IsBulkMode = false;
+        BulkText = string.Empty;
+        BulkStatusMessage = string.Empty;
         SetDraftSilently(string.Empty);
 
         CurrentFolderPath = folderPath;
@@ -532,6 +534,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _activeItem = null;
             SelectedItem = null;
             IsBulkMode = false;
+            BulkText = string.Empty;
+            BulkStatusMessage = string.Empty;
             _videoPlayerController.StopAndDetachMedia();
             PreviewImage = null;
             IsPhotoPreviewVisible = false;
@@ -545,6 +549,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _activeItem = nextPrimary;
         SelectedItem = nextPrimary;
         IsBulkMode = false;
+        BulkText = string.Empty;
+        BulkStatusMessage = string.Empty;
         TargetTagLabel = MediaCommentService.GetTargetTagDescription(nextPrimary.MediaFormat);
 
         if (!nextPrimary.IsCommentLoaded)
@@ -1012,6 +1018,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(BulkSelectionSummary));
             OnPropertyChanged(nameof(BulkTotalSizeText));
             RefreshFilteredView();
+
+            if (summary.Failed == 0 && summary.Succeeded > 0)
+            {
+                BulkText = string.Empty;
+            }
 
             BulkStatusMessage = summary.Failed == 0
                 ? $"Updated {summary.Succeeded} files · Timestamps preserved."
