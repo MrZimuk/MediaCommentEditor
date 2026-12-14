@@ -381,12 +381,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             initialSelection = Items.FirstOrDefault(i =>
                 string.Equals(i.FilePath, selectFilePath, StringComparison.OrdinalIgnoreCase));
         }
-        initialSelection ??= FilteredItemsView.Cast<MediaItemViewModel>().FirstOrDefault();
 
         if (initialSelection is not null)
         {
             RequestSelectionSync?.Invoke(initialSelection);
             await HandleSelectionChangedAsync([initialSelection]);
+        }
+        else
+        {
+            RequestSelectionSync?.Invoke(null);
         }
 
         if (Items.Count == 0)
