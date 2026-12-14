@@ -222,13 +222,13 @@
                                 Visibility="{Binding SearchText, Converter={StaticResource NullToVis}}" />
                     </Grid>
 
-                    <ComboBox Width="130"
+                    <ComboBox MinWidth="120"
                               Margin="6,0,0,0"
                               ItemsSource="{Binding CommentFilters}"
                               SelectedItem="{Binding CommentFilter}"
                               ToolTip="Filter by comment status" />
 
-                    <ComboBox Width="94"
+                    <ComboBox MinWidth="94"
                               Margin="6,0,0,0"
                               ItemsSource="{Binding MediaTypeFilters}"
                               SelectedItem="{Binding MediaTypeFilter}"
@@ -243,7 +243,7 @@
 
                 <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
                     <TextBlock Text="Sort:" VerticalAlignment="Center" Margin="0,0,5,0" Opacity="0.75" />
-                    <ComboBox Width="122"
+                    <ComboBox MinWidth="142"
                               ItemsSource="{Binding SortFields}"
                               SelectedItem="{Binding SortField}" />
                     <Button Width="32"
@@ -285,7 +285,7 @@
                         </TextBlock>
                     </ToggleButton>
 
-                    <ComboBox Width="92"
+                    <ComboBox MinWidth="92"
                               Margin="0,0,6,0"
                               ItemsSource="{Binding GridFileNameLineOptions}"
                               SelectedItem="{Binding GridFileNameMaxLines}"
@@ -312,13 +312,13 @@
                     </Button>
 
                     <TextBlock Text="Preview:" VerticalAlignment="Center" Margin="2,0,5,0" Opacity="0.75" />
-                    <ComboBox Width="98"
+                    <ComboBox MinWidth="100"
                               Margin="0,0,6,0"
                               ItemsSource="{Binding PreviewPlacements}"
                               SelectedItem="{Binding PreviewPlacement}"
                               ToolTip="Preview panel position (Center, Left, Right, or Hidden)" />
 
-                    <ComboBox Width="102"
+                    <ComboBox MinWidth="104"
                               ItemsSource="{Binding ThemePreferences}"
                               SelectedItem="{Binding ThemePreference}"
                               ToolTip="App color theme" />
