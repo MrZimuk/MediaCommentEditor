@@ -164,6 +164,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _isSpellCheckEnabled;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSingleMode))]
+    [NotifyPropertyChangedFor(nameof(HasNoSelection))]
+    [NotifyPropertyChangedFor(nameof(FileMetadataSummary))]
     private MediaItemViewModel? _selectedItem;
 
     [ObservableProperty]
@@ -475,19 +478,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         _selectedItems = [.. newSelection];
         SelectedCount = _selectedItems.Count;
-        IsBulkMode = _selectedItems.Count > 1;
-        OnPropertyChanged(nameof(IsSingleMode));
-        OnPropertyChanged(nameof(HasNoSelection));
 
-        if (IsBulkMode)
+        if (_selectedItems.Count > 1)
         {
             _activeItem = null;
             SelectedItem = null;
+            IsBulkMode = true;
             _videoPlayerController.StopAndDetachMedia();
             PreviewImage = null;
             IsPhotoPreviewVisible = false;
             IsVideoPreviewVisible = false;
-            IsEmptyPreviewVisible = true;
+            IsEmptyPreviewVisible = IsPreviewEnabled;
             SetDraftSilently(string.Empty);
             BulkStatusMessage = $"Ready to bulk-edit {SelectedCount} selected items.";
             return true;
@@ -497,11 +498,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _activeItem = null;
             SelectedItem = null;
+            IsBulkMode = false;
             _videoPlayerController.StopAndDetachMedia();
             PreviewImage = null;
             IsPhotoPreviewVisible = false;
             IsVideoPreviewVisible = false;
-            IsEmptyPreviewVisible = true;
+            IsEmptyPreviewVisible = IsPreviewEnabled;
             TargetTagLabel = string.Empty;
             SetDraftSilently(string.Empty);
             return true;
@@ -509,7 +511,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         _activeItem = nextPrimary;
         SelectedItem = nextPrimary;
-        OnPropertyChanged(nameof(FileMetadataSummary));
+        IsBulkMode = false;
         TargetTagLabel = MediaCommentService.GetTargetTagDescription(nextPrimary.MediaFormat);
 
         if (!nextPrimary.IsCommentLoaded)
