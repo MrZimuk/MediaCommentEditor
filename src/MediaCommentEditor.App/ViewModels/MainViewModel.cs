@@ -76,6 +76,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _rightPaneWidth = Math.Clamp(_settings.RightPaneWidth, 240.0, 2400.0);
         _previewPlacement = _settings.PreviewPlacement;
         _isSpellCheckEnabled = _settings.IsSpellCheckEnabled;
+        _gridFileNameMaxLines = Math.Clamp(_settings.GridFileNameMaxLines, 1, 4);
 
         ApplySort();
         ApplyTheme(_themePreference);
@@ -92,6 +93,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public IReadOnlyList<BulkEditMode> BulkEditModes { get; } = Enum.GetValues<BulkEditMode>();
     public IReadOnlyList<AppThemePreference> ThemePreferences { get; } = Enum.GetValues<AppThemePreference>();
     public IReadOnlyList<PreviewPlacement> PreviewPlacements { get; } = Enum.GetValues<PreviewPlacement>();
+    public IReadOnlyList<int> GridFileNameLineOptions { get; } = [1, 2, 3, 4];
     public IReadOnlyList<string> BulkSeparatorPresets { get; } =
     [
         "New line (\\n)",
@@ -162,6 +164,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private bool _isSpellCheckEnabled;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GridFileNameMaxHeight))]
+    private int _gridFileNameMaxLines;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSingleMode))]
@@ -250,6 +256,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsAutoSaveEnabled => SaveMode == SaveMode.AutoSaveOnSwitch;
     public bool IsPreviewEnabled => PreviewPlacement != PreviewPlacement.Hidden;
     public bool IsCustomBulkSeparator => BulkSeparatorPreset == "Custom";
+    public double GridFileNameMaxHeight => GridFileNameMaxLines * 15.0;
 
     public string DraftStatsText
     {
@@ -288,6 +295,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _settings.RightPaneWidth = RightPaneWidth;
         _settings.PreviewPlacement = PreviewPlacement;
         _settings.IsSpellCheckEnabled = IsSpellCheckEnabled;
+        _settings.GridFileNameMaxLines = GridFileNameMaxLines;
         return _settings;
     }
 
@@ -1056,6 +1064,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _settingsService.Save(SnapshotSettings());
         RequestSpellCheckRedraw?.Invoke();
     }
+
+    partial void OnGridFileNameMaxLinesChanged(int value) => _settingsService.Save(SnapshotSettings());
 
     partial void OnBulkSeparatorPresetChanged(string value) => OnPropertyChanged(nameof(IsCustomBulkSeparator));
 

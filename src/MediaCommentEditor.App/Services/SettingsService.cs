@@ -21,6 +21,7 @@ public sealed class AppSettings
     public double RightPaneWidth { get; set; } = 360.0;
     public PreviewPlacement PreviewPlacement { get; set; } = PreviewPlacement.Center;
     public bool IsSpellCheckEnabled { get; set; } = true;
+    public int GridFileNameMaxLines { get; set; } = 2;
 }
 
 public sealed class SettingsService
