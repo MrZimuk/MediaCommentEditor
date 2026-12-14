@@ -40,6 +40,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private MediaItemViewModel? _activeItem;
     private string? _sessionOriginalComment;
     private bool _suppressDraftDirty;
+    private bool _bulkAppliedForCurrentSelection;
     private bool _disposed;
 
     public MainViewModel(
@@ -381,6 +382,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _selectedItems.Clear();
         SelectedCount = 0;
         IsBulkMode = false;
+        _bulkAppliedForCurrentSelection = false;
         BulkText = string.Empty;
         BulkStatusMessage = string.Empty;
         SetDraftSilently(string.Empty);
@@ -518,6 +520,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _activeItem = null;
             SelectedItem = null;
+            if (_bulkAppliedForCurrentSelection)
+            {
+                _bulkAppliedForCurrentSelection = false;
+                BulkText = string.Empty;
+            }
             IsBulkMode = true;
             _videoPlayerController.StopAndDetachMedia();
             PreviewImage = null;
@@ -534,6 +541,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _activeItem = null;
             SelectedItem = null;
             IsBulkMode = false;
+            _bulkAppliedForCurrentSelection = false;
             BulkText = string.Empty;
             BulkStatusMessage = string.Empty;
             _videoPlayerController.StopAndDetachMedia();
@@ -549,6 +557,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _activeItem = nextPrimary;
         SelectedItem = nextPrimary;
         IsBulkMode = false;
+        _bulkAppliedForCurrentSelection = false;
         BulkText = string.Empty;
         BulkStatusMessage = string.Empty;
         TargetTagLabel = MediaCommentService.GetTargetTagDescription(nextPrimary.MediaFormat);
@@ -1021,7 +1030,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             if (summary.Failed == 0 && summary.Succeeded > 0)
             {
-                BulkText = string.Empty;
+                _bulkAppliedForCurrentSelection = true;
             }
 
             BulkStatusMessage = summary.Failed == 0
@@ -1048,7 +1057,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsBulkTextEnabled));
     }
 
-    partial void OnBulkTextChanged(string value) => OnPropertyChanged(nameof(BulkStatsText));
+    partial void OnBulkTextChanged(string value)
+    {
+        if (!string.IsNullOrEmpty(value))
+        {
+            _bulkAppliedForCurrentSelection = false;
+        }
+        OnPropertyChanged(nameof(BulkStatsText));
+    }
 
     private string ResolveBulkSeparator() => BulkSeparatorPreset switch
     {
