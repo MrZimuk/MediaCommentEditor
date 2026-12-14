@@ -633,9 +633,7 @@
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                         <StackPanel>
-                            <TextBlock Text="🔒 Preserved Filesystem Metadata" FontSize="12" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding SelectedItem.DateModifiedLocal, StringFormat='Modified: {0:yyyy-MM-dd HH:mm:ss}'}"
-                                       Margin="0,3,0,0"
                                        FontSize="11.5"
                                        Opacity="0.8" />
                             <TextBlock Text="{Binding SelectedItem.DateCreatedLocal, StringFormat='Created:  {0:yyyy-MM-dd HH:mm:ss}'}"
