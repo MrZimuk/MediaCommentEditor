@@ -655,26 +655,24 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                        <ToggleButton DockPanel.Dock="Right"
-                                      Content="ABC✓"
-                                      Padding="7,2"
-                                      IsChecked="{Binding IsSpellCheckEnabled}"
-                                      ToolTip="Toggle spell check (red underline)" />
-                        <TextBlock Text="{Binding SelectedCount, StringFormat='Bulk Edit ({0} items)'}"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                    </DockPanel>
+                    <TextBlock Grid.Row="0"
+                               Text="{Binding SelectedCount, StringFormat='Bulk Edit ({0} items)'}"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,8" />
 
                     <StackPanel Grid.Row="1" Margin="0,0,0,8">
                         <TextBlock Text="Operation:" FontSize="12" Opacity="0.8" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding BulkEditModes}" SelectedItem="{Binding BulkMode}" />
                     </StackPanel>
 
-                    <StackPanel Grid.Row="2" Margin="0,0,0,8">
+                    <StackPanel Grid.Row="2"
+                                Margin="0,0,0,8"
+                                Visibility="{Binding IsBulkSeparatorVisible, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="Separator (for Append / Prepend):" FontSize="12" Opacity="0.8" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding BulkSeparatorPresets}" SelectedItem="{Binding BulkSeparatorPreset}" />
                         <TextBox Margin="0,6,0,0"
@@ -690,36 +688,90 @@
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
                              VerticalContentAlignment="Top"
                              Padding="10"
+                             IsEnabled="{Binding IsBulkTextEnabled}"
                              IsVisibleChanged="EditorTextBox_OnIsVisibleChanged"
                              SpellCheck.IsEnabled="{Binding IsSpellCheckEnabled}" />
 
-                    <StackPanel Grid.Row="4" Margin="0,10,0,6">
-                        <Button Content="{Binding SelectedCount, StringFormat='Apply to {0} Selected Files'}"
-                                Padding="10,8"
+                    <DockPanel Grid.Row="4" Margin="0,6,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <ToggleButton Content="ABC✓"
+                                          Padding="7,2"
+                                          Margin="0,0,4,0"
+                                          IsChecked="{Binding IsSpellCheckEnabled}"
+                                          ToolTip="Toggle spell check (red underline)" />
+                            <Button Content="A−" Padding="7,2" Margin="0,0,4,0" Command="{Binding DecreaseFontSizeCommand}" ToolTip="Smaller font (Ctrl+-)" />
+                            <Button Content="A+" Padding="7,2" Command="{Binding IncreaseFontSizeCommand}" ToolTip="Larger font (Ctrl+=)" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding BulkStatsText}" VerticalAlignment="Center" FontSize="12" Opacity="0.7" />
+                    </DockPanel>
+
+                    <Grid Grid.Row="5" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Button Grid.Row="0"
+                                Grid.ColumnSpan="3"
+                                Content="{Binding SelectedCount, StringFormat='Apply to {0} Selected Files'}"
+                                Padding="10,7"
                                 FontWeight="SemiBold"
-                                IsEnabled="{Binding IsBulkBusy, Converter={StaticResource InvBoolToVis}}"
+                                Visibility="{Binding IsBulkBusy, Converter={StaticResource InvBoolToVis}}"
                                 Command="{Binding ApplyBulkEditCommand}" />
-                        <Button Content="Cancel"
-                                Margin="0,6,0,0"
-                                Padding="10,6"
+                        <Button Grid.Row="0"
+                                Grid.ColumnSpan="3"
+                                Content="Cancel"
+                                Padding="10,7"
                                 Visibility="{Binding IsBulkBusy, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding CancelBulkEditCommand}" />
-                    </StackPanel>
 
-                    <StackPanel Grid.Row="5">
+                        <Button Grid.Row="2"
+                                Grid.Column="0"
+                                Content="Clear Text"
+                                Padding="8,6"
+                                IsEnabled="{Binding IsBulkTextEnabled}"
+                                Command="{Binding ClearBulkTextCommand}" />
+                        <Button Grid.Row="2"
+                                Grid.Column="2"
+                                Content="⇄ Find &amp; Replace"
+                                Padding="8,6"
+                                Command="{Binding OpenFindReplaceCommand}"
+                                ToolTip="Find &amp; Replace across selected files (Ctrl+H)" />
+                    </Grid>
+
+                    <StackPanel Grid.Row="6" Margin="0,0,0,8">
                         <ProgressBar Height="6"
+                                     Margin="0,0,0,6"
                                      Minimum="0"
                                      Maximum="{Binding BulkProgressMax}"
                                      Value="{Binding BulkProgressValue}"
                                      Visibility="{Binding IsBulkBusy, Converter={StaticResource BoolToVis}}" />
                         <TextBlock Text="{Binding BulkStatusMessage}"
-                                   Margin="0,6,0,0"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    Opacity="0.8" />
                     </StackPanel>
+
+                    <Border Grid.Row="7"
+                            Padding="10,8"
+                            CornerRadius="6"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding BulkSelectionSummary}" FontSize="11.5" Opacity="0.8" />
+                            <TextBlock Text="{Binding BulkTotalSizeText}" FontSize="11.5" Opacity="0.7" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
                 <!-- No Selection -->

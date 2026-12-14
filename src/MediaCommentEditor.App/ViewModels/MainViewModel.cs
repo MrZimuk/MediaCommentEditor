@@ -256,20 +256,42 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsAutoSaveEnabled => SaveMode == SaveMode.AutoSaveOnSwitch;
     public bool IsPreviewEnabled => PreviewPlacement != PreviewPlacement.Hidden;
     public bool IsCustomBulkSeparator => BulkSeparatorPreset == "Custom";
+    public bool IsBulkSeparatorVisible => BulkMode is BulkEditMode.Append or BulkEditMode.Prepend;
+    public bool IsBulkTextEnabled => BulkMode != BulkEditMode.Clear;
     public double GridFileNameMaxHeight => GridFileNameMaxLines * 15.0;
 
-    public string DraftStatsText
+    public string DraftStatsText => FormatTextStats(DraftComment);
+
+    public string BulkStatsText => FormatTextStats(BulkText);
+
+    public string BulkSelectionSummary
     {
         get
         {
-            if (string.IsNullOrEmpty(DraftComment))
+            if (_selectedItems.Count == 0)
             {
-                return "0 lines · 0 chars";
+                return string.Empty;
             }
-            string normalized = DraftComment.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-            int lines = normalized.Count(c => c == '\n') + 1;
-            return $"{lines} {(lines == 1 ? "line" : "lines")} · {normalized.Length} chars";
+            int photos = _selectedItems.Count(i => i.IsPhoto);
+            int videos = _selectedItems.Count - photos;
+            int noted = _selectedItems.Count(i => i.HasComment);
+            return $"{photos} {(photos == 1 ? "photo" : "photos")}, {videos} {(videos == 1 ? "video" : "videos")} · {noted} with comments";
         }
+    }
+
+    public string BulkTotalSizeText => _selectedItems.Count == 0
+        ? string.Empty
+        : $"Total size: {FormatBytes(_selectedItems.Sum(i => i.FileSize))}";
+
+    private static string FormatTextStats(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return "0 lines · 0 chars";
+        }
+        string normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        int lines = normalized.Count(c => c == '\n') + 1;
+        return $"{lines} {(lines == 1 ? "line" : "lines")} · {normalized.Length} chars";
     }
 
     public string FileMetadataSummary => SelectedItem is null
@@ -486,6 +508,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         _selectedItems = [.. newSelection];
         SelectedCount = _selectedItems.Count;
+        OnPropertyChanged(nameof(BulkSelectionSummary));
+        OnPropertyChanged(nameof(BulkTotalSizeText));
 
         if (_selectedItems.Count > 1)
         {
@@ -676,6 +700,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         NotedCount = Items.Count(i => i.HasComment);
         OnPropertyChanged(nameof(FolderSummaryText));
+        OnPropertyChanged(nameof(BulkSelectionSummary));
+        OnPropertyChanged(nameof(BulkTotalSizeText));
         if (CommentFilter != CommentFilter.All || SortField == SortField.HasComment)
         {
             RefreshFilteredView();
@@ -856,6 +882,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         NotedCount = Items.Count(i => i.HasComment);
         OnPropertyChanged(nameof(FolderSummaryText));
+        OnPropertyChanged(nameof(BulkSelectionSummary));
+        OnPropertyChanged(nameof(BulkTotalSizeText));
         if (CommentFilter != CommentFilter.All || SortField == SortField.HasComment || !string.IsNullOrWhiteSpace(SearchText))
         {
             RefreshFilteredView();
@@ -940,24 +968,30 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 cancellationToken: ct);
 
             // Refresh in-memory comment metadata for updated items
-            await Task.Run(() =>
+            List<(MediaItemViewModel Item, string? Comment, long Size)> refreshed = await Task.Run(() =>
             {
+                List<(MediaItemViewModel, string?, long)> list = new(targets.Count);
                 foreach (MediaItemViewModel item in targets)
                 {
                     string? freshComment = _commentService.ReadComment(item.FilePath);
                     long freshSize = File.Exists(item.FilePath) ? new FileInfo(item.FilePath).Length : item.FileSize;
-                    Application.Current?.Dispatcher.BeginInvoke(() =>
-                    {
-                        item.Comment = freshComment;
-                        item.IsCommentLoaded = true;
-                        item.IsDirty = false;
-                        item.FileSize = freshSize;
-                    });
+                    list.Add((item, freshComment, freshSize));
                 }
+                return list;
             }, ct);
+
+            foreach (var (item, freshComment, freshSize) in refreshed)
+            {
+                item.Comment = freshComment;
+                item.IsCommentLoaded = true;
+                item.IsDirty = false;
+                item.FileSize = freshSize;
+            }
 
             NotedCount = Items.Count(i => i.HasComment);
             OnPropertyChanged(nameof(FolderSummaryText));
+            OnPropertyChanged(nameof(BulkSelectionSummary));
+            OnPropertyChanged(nameof(BulkTotalSizeText));
             RefreshFilteredView();
 
             BulkStatusMessage = summary.Failed == 0
@@ -977,6 +1011,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void CancelBulkEdit() => _bulkCts?.Cancel();
+
+    [RelayCommand]
+    private void ClearBulkText() => BulkText = string.Empty;
+
+    partial void OnBulkModeChanged(BulkEditMode value)
+    {
+        OnPropertyChanged(nameof(IsBulkSeparatorVisible));
+        OnPropertyChanged(nameof(IsBulkTextEnabled));
+    }
+
+    partial void OnBulkTextChanged(string value) => OnPropertyChanged(nameof(BulkStatsText));
 
     private string ResolveBulkSeparator() => BulkSeparatorPreset switch
     {
