@@ -7,14 +7,14 @@
         xmlns:vm="clr-namespace:MediaCommentEditor.App.ViewModels"
         Title="MediaCommentEditor"
         Icon="Assets/app.ico"
-        Width="{Binding WindowWidth, Mode=TwoWay}"
-        Height="{Binding WindowHeight, Mode=TwoWay}"
         MinWidth="900"
         MinHeight="600"
         AllowDrop="True"
         DragOver="Window_OnDragOver"
         Drop="Window_OnDrop"
         PreviewKeyDown="Window_OnPreviewKeyDown"
+        SizeChanged="Window_OnSizeChanged"
+        StateChanged="Window_OnStateChanged"
         Closing="Window_OnClosing">
     <Window.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
@@ -424,6 +424,9 @@
                           Width="5"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          DragCompleted="Splitter_OnDragCompleted"
                           Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
 
             <!-- PREVIEW PANE -->
@@ -505,6 +508,9 @@
                           Width="5"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          DragCompleted="Splitter_OnDragCompleted"
                           Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
 
             <!-- EDITOR PANE -->

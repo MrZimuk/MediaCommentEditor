@@ -29,6 +29,13 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
 
+        Width = _viewModel.WindowWidth;
+        Height = _viewModel.WindowHeight;
+        if (_viewModel.IsWindowMaximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
+
         _viewModel.RequestFolderPicker = ShowFolderPicker;
         _viewModel.RequestSelectionSync = SyncListSelection;
         _viewModel.RequestLayoutRefresh = ApplyPaneLayout;
@@ -185,22 +192,75 @@ public partial class MainWindow : Window
         _appliedPlacement = placement;
     }
 
+    private ColumnDefinition? GetPaneColumn(FrameworkElement pane)
+    {
+        int colIndex = Grid.GetColumn(pane);
+        return colIndex >= 0 && colIndex < WorkspaceGrid.ColumnDefinitions.Count
+            ? WorkspaceGrid.ColumnDefinitions[colIndex]
+            : null;
+    }
+
     private void SaveCurrentPaneWidths()
     {
-        if (_appliedPlacement is null)
+        if (_appliedPlacement is null || !IsLoaded || WindowState == WindowState.Minimized)
         {
             return;
         }
 
-        if (_appliedPlacement != PreviewPlacement.Hidden && FilesPane.ActualWidth > 0)
+        if (_appliedPlacement != PreviewPlacement.Hidden &&
+            GetPaneColumn(FilesPane)?.ActualWidth is double filesColWidth &&
+            filesColWidth > 0)
         {
-            _viewModel.LeftPaneWidth = FilesPane.ActualWidth;
+            _viewModel.LeftPaneWidth = filesColWidth;
         }
-        if (EditorPane.ActualWidth > 0)
+
+        if (GetPaneColumn(EditorPane)?.ActualWidth is double editorColWidth &&
+            editorColWidth > 0)
         {
-            _viewModel.RightPaneWidth = EditorPane.ActualWidth;
+            _viewModel.RightPaneWidth = editorColWidth;
         }
     }
+
+    private void SaveWindowGeometry()
+    {
+        if (!IsLoaded || WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Maximized)
+        {
+            _viewModel.IsWindowMaximized = true;
+            if (RestoreBounds != Rect.Empty &&
+                RestoreBounds.Width >= MinWidth &&
+                RestoreBounds.Height >= MinHeight)
+            {
+                _viewModel.WindowWidth = RestoreBounds.Width;
+                _viewModel.WindowHeight = RestoreBounds.Height;
+            }
+        }
+        else
+        {
+            _viewModel.IsWindowMaximized = false;
+            if (ActualWidth >= MinWidth && ActualHeight >= MinHeight)
+            {
+                _viewModel.WindowWidth = ActualWidth;
+                _viewModel.WindowHeight = ActualHeight;
+            }
+        }
+    }
+
+    private void Splitter_OnDragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        SaveCurrentPaneWidths();
+        _viewModel.SaveSettings();
+    }
+
+    private void Window_OnSizeChanged(object sender, SizeChangedEventArgs e) =>
+        SaveWindowGeometry();
+
+    private void Window_OnStateChanged(object? sender, EventArgs e) =>
+        SaveWindowGeometry();
 
     private static void SetPixelColumn(ColumnDefinition col, double width, double minWidth)
     {
@@ -509,9 +569,11 @@ public partial class MainWindow : Window
     private async void Window_OnClosing(object? sender, CancelEventArgs e)
     {
         SaveCurrentPaneWidths();
+        SaveWindowGeometry();
 
         if (_allowCloseAfterCommit || !_viewModel.IsDraftDirty)
         {
+            _viewModel.SaveSettings();
             return;
         }
 

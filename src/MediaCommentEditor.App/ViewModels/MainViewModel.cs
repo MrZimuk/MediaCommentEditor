@@ -75,8 +75,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _editorFontSize = Math.Clamp(_settings.EditorFontSize, 11.0, 28.0);
         _windowWidth = Math.Max(900.0, _settings.WindowWidth);
         _windowHeight = Math.Max(600.0, _settings.WindowHeight);
-        _leftPaneWidth = Math.Clamp(_settings.LeftPaneWidth, 200.0, 2400.0);
-        _rightPaneWidth = Math.Clamp(_settings.RightPaneWidth, 240.0, 2400.0);
+        _isWindowMaximized = _settings.IsWindowMaximized;
+        _leftPaneWidth = Math.Clamp(_settings.LeftPaneWidth, 200.0, 4000.0);
+        _rightPaneWidth = Math.Clamp(_settings.RightPaneWidth, 240.0, 4000.0);
         _previewPlacement = _settings.PreviewPlacement;
         _isSpellCheckEnabled = _settings.IsSpellCheckEnabled;
         _gridFileNameMaxLines = Math.Clamp(_settings.GridFileNameMaxLines, 1, 4);
@@ -155,6 +156,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private double _windowHeight;
+
+    [ObservableProperty]
+    private bool _isWindowMaximized;
 
     [ObservableProperty]
     private double _leftPaneWidth;
@@ -317,6 +321,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _settings.EditorFontSize = EditorFontSize;
         _settings.WindowWidth = WindowWidth;
         _settings.WindowHeight = WindowHeight;
+        _settings.IsWindowMaximized = IsWindowMaximized;
         _settings.LeftPaneWidth = LeftPaneWidth;
         _settings.RightPaneWidth = RightPaneWidth;
         _settings.PreviewPlacement = PreviewPlacement;
@@ -324,6 +329,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _settings.GridFileNameMaxLines = GridFileNameMaxLines;
         return _settings;
     }
+
+    public void SaveSettings() => _settingsService.Save(SnapshotSettings());
 
     public async Task InitializeAsync(string? startupPath)
     {
@@ -1250,8 +1257,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnPreviewPlacementChanged(PreviewPlacement value)
     {
         OnPropertyChanged(nameof(IsPreviewEnabled));
-        _settingsService.Save(SnapshotSettings());
         RequestLayoutRefresh?.Invoke();
+        _settingsService.Save(SnapshotSettings());
 
         if (value == PreviewPlacement.Hidden)
         {

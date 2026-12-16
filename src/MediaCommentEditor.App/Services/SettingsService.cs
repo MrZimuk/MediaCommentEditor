@@ -17,6 +17,7 @@ public sealed class AppSettings
     public double EditorFontSize { get; set; } = 14.0;
     public double WindowWidth { get; set; } = 1360.0;
     public double WindowHeight { get; set; } = 840.0;
+    public bool IsWindowMaximized { get; set; }
     public double LeftPaneWidth { get; set; } = 310.0;
     public double RightPaneWidth { get; set; } = 360.0;
     public PreviewPlacement PreviewPlacement { get; set; } = PreviewPlacement.Center;
