@@ -36,11 +36,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _previewCts;
     private CancellationTokenSource? _bulkCts;
+    private CancellationTokenSource? _bulkLoadCts;
 
     private MediaItemViewModel? _activeItem;
     private string? _sessionOriginalComment;
     private bool _suppressDraftDirty;
-    private bool _bulkAppliedForCurrentSelection;
+    private bool _suppressBulkDirty;
+    private bool _isBulkTextUserModified;
     private bool _disposed;
 
     public MainViewModel(
@@ -372,6 +374,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CancellationToken ct = _scanCts.Token;
 
         _previewCts?.Cancel();
+        _bulkLoadCts?.Cancel();
+        _bulkLoadCts?.Dispose();
+        _bulkLoadCts = null;
         _videoPlayerController.StopAndDetachMedia();
         PreviewImage = null;
         IsPhotoPreviewVisible = false;
@@ -382,8 +387,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _selectedItems.Clear();
         SelectedCount = 0;
         IsBulkMode = false;
-        _bulkAppliedForCurrentSelection = false;
-        BulkText = string.Empty;
+        SetBulkTextSilently(string.Empty);
         BulkStatusMessage = string.Empty;
         SetDraftSilently(string.Empty);
 
@@ -511,6 +515,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
         }
 
+        List<MediaItemViewModel> previousSelection = _selectedItems;
+        _bulkLoadCts?.Cancel();
+        _bulkLoadCts?.Dispose();
+        _bulkLoadCts = null;
+
         _selectedItems = [.. newSelection];
         SelectedCount = _selectedItems.Count;
         OnPropertyChanged(nameof(BulkSelectionSummary));
@@ -518,13 +527,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (_selectedItems.Count > 1)
         {
+            bool overlapsPrevious = previousSelection.Count > 1 && _selectedItems.Any(previousSelection.Contains);
+            bool preserveUserDraft = overlapsPrevious && _isBulkTextUserModified && !string.IsNullOrEmpty(BulkText);
+
             _activeItem = null;
             SelectedItem = null;
-            if (_bulkAppliedForCurrentSelection)
-            {
-                _bulkAppliedForCurrentSelection = false;
-                BulkText = string.Empty;
-            }
             IsBulkMode = true;
             _videoPlayerController.StopAndDetachMedia();
             PreviewImage = null;
@@ -532,7 +539,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             IsVideoPreviewVisible = false;
             IsEmptyPreviewVisible = IsPreviewEnabled;
             SetDraftSilently(string.Empty);
-            BulkStatusMessage = $"Ready to bulk-edit {SelectedCount} selected items.";
+
+            if (preserveUserDraft)
+            {
+                BulkStatusMessage = $"Ready to bulk-edit {SelectedCount} selected items.";
+            }
+            else
+            {
+                await LoadSharedBulkCommentAsync([.. _selectedItems]);
+            }
             return true;
         }
 
@@ -541,8 +556,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _activeItem = null;
             SelectedItem = null;
             IsBulkMode = false;
-            _bulkAppliedForCurrentSelection = false;
-            BulkText = string.Empty;
+            SetBulkTextSilently(string.Empty);
             BulkStatusMessage = string.Empty;
             _videoPlayerController.StopAndDetachMedia();
             PreviewImage = null;
@@ -557,8 +571,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _activeItem = nextPrimary;
         SelectedItem = nextPrimary;
         IsBulkMode = false;
-        _bulkAppliedForCurrentSelection = false;
-        BulkText = string.Empty;
+        SetBulkTextSilently(string.Empty);
         BulkStatusMessage = string.Empty;
         TargetTagLabel = MediaCommentService.GetTargetTagDescription(nextPrimary.MediaFormat);
 
@@ -895,6 +908,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             UpdateRevertState();
             OnPropertyChanged(nameof(FileMetadataSummary));
         }
+        else if (IsBulkMode && !_isBulkTextUserModified && _selectedItems.Any(updatedItems.Contains))
+        {
+            _ = LoadSharedBulkCommentAsync([.. _selectedItems]);
+        }
 
         NotedCount = Items.Count(i => i.HasComment);
         OnPropertyChanged(nameof(FolderSummaryText));
@@ -1030,7 +1047,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             if (summary.Failed == 0 && summary.Succeeded > 0)
             {
-                _bulkAppliedForCurrentSelection = true;
+                if (mode == BulkEditMode.Clear)
+                {
+                    SetBulkTextSilently(string.Empty);
+                }
+                else
+                {
+                    _isBulkTextUserModified = false;
+                }
             }
 
             BulkStatusMessage = summary.Failed == 0
@@ -1057,11 +1081,112 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsBulkTextEnabled));
     }
 
+    private async Task LoadSharedBulkCommentAsync(IReadOnlyList<MediaItemViewModel> selection)
+    {
+        if (selection.Count <= 1)
+        {
+            return;
+        }
+
+        _bulkLoadCts?.Cancel();
+        _bulkLoadCts?.Dispose();
+        _bulkLoadCts = new CancellationTokenSource();
+        CancellationToken ct = _bulkLoadCts.Token;
+
+        List<MediaItemViewModel> unloaded = selection.Where(i => !i.IsCommentLoaded).ToList();
+        if (unloaded.Count > 0)
+        {
+            BulkStatusMessage = $"Loading comments for {selection.Count} selected items...";
+            List<(MediaItemViewModel Item, string? Comment, TimeSpan? Duration)> loaded;
+            try
+            {
+                loaded = await Task.Run(() =>
+                {
+                    List<(MediaItemViewModel, string?, TimeSpan?)> results = new(unloaded.Count);
+                    foreach (MediaItemViewModel item in unloaded)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        string? comment = _commentService.ReadComment(item.FilePath);
+                        TimeSpan? duration = item.IsVideo ? VideoDurationReader.ReadDuration(item.FilePath) : null;
+                        results.Add((item, comment, duration));
+                    }
+                    return results;
+                }, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            foreach (var (item, comment, duration) in loaded)
+            {
+                item.Comment = comment;
+                item.Duration ??= duration;
+                item.IsCommentLoaded = true;
+            }
+
+            NotedCount = Items.Count(i => i.HasComment);
+            OnPropertyChanged(nameof(FolderSummaryText));
+            OnPropertyChanged(nameof(BulkSelectionSummary));
+        }
+
+        if (ct.IsCancellationRequested ||
+            !IsBulkMode ||
+            _isBulkTextUserModified ||
+            _selectedItems.Count != selection.Count ||
+            !_selectedItems.SequenceEqual(selection))
+        {
+            return;
+        }
+
+        string? first = TiffExifCodec.NormalizeComment(selection[0].Comment);
+        bool allEqual = true;
+        bool anyNonEmpty = first is not null;
+        for (int i = 1; i < selection.Count; i++)
+        {
+            string? current = TiffExifCodec.NormalizeComment(selection[i].Comment);
+            if (current is not null)
+            {
+                anyNonEmpty = true;
+            }
+            if (!string.Equals(first, current, StringComparison.Ordinal))
+            {
+                allEqual = false;
+            }
+        }
+
+        if (allEqual && first is not null)
+        {
+            SetBulkTextSilently(ToEditorText(first));
+            BulkMode = BulkEditMode.Replace;
+            BulkStatusMessage = $"All {selection.Count} selected files share the same comment.";
+        }
+        else if (anyNonEmpty)
+        {
+            SetBulkTextSilently(string.Empty);
+            BulkStatusMessage = $"Selected {selection.Count} files have different comments.";
+        }
+        else
+        {
+            SetBulkTextSilently(string.Empty);
+            BulkStatusMessage = $"Ready to bulk-edit {selection.Count} selected items.";
+        }
+    }
+
+    private void SetBulkTextSilently(string value)
+    {
+        _suppressBulkDirty = true;
+        BulkText = value;
+        _isBulkTextUserModified = false;
+        _suppressBulkDirty = false;
+        OnPropertyChanged(nameof(BulkStatsText));
+    }
+
     partial void OnBulkTextChanged(string value)
     {
-        if (!string.IsNullOrEmpty(value))
+        if (!_suppressBulkDirty)
         {
-            _bulkAppliedForCurrentSelection = false;
+            _isBulkTextUserModified = true;
         }
         OnPropertyChanged(nameof(BulkStatsText));
     }
@@ -1280,6 +1405,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _previewCts?.Dispose();
         _bulkCts?.Cancel();
         _bulkCts?.Dispose();
+        _bulkLoadCts?.Cancel();
+        _bulkLoadCts?.Dispose();
         _settingsService.Save(SnapshotSettings());
         _videoPlayerController.Dispose();
     }
